@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Rapport d'audit de vulnérabilités</title>
+<style>
+  @page { size: A4; margin: 2cm; }
+
+  body {
+    font-family: Arial, Helvetica, sans-serif;
+    color: #222;
+    font-size: 12px;
+    line-height: 1.4;
+  }
+
+  h1 { font-size: 22px; color: #1a3b5d; margin-bottom: 4px; }
+  h2 { font-size: 16px; color: #1a3b5d; border-bottom: 2px solid #1a3b5d;
+       padding-bottom: 3px; margin-top: 28px; }
+  h3 { font-size: 13px; color: #333; margin-top: 18px; margin-bottom: 6px; }
+
+  .meta { color: #666; font-size: 11px; margin: 2px 0; }
+
+  table { border-collapse: collapse; width: 100%; margin-top: 6px; }
+  th, td { border: 1px solid #ccc; padding: 5px 7px; text-align: left;
+           vertical-align: top; }
+  th { background: #f0f3f6; font-size: 11px; }
+
+  .summary-table td { font-size: 12px; }
+
+  /* Badges de gravité */
+  .sev { display: inline-block; padding: 1px 7px; border-radius: 3px;
+         color: #fff; font-size: 11px; font-weight: bold; white-space: nowrap; }
+  .sev-critical { background: #b00020; }
+  .sev-high     { background: #e67300; }
+  .sev-medium   { background: #c9a000; }
+  .sev-low      { background: #3a7d3a; }
+  .sev-inconnu  { background: #777; }
+
+  .score { text-align: center; font-weight: bold; white-space: nowrap; }
+  .cve-id { white-space: nowrap; }
+  .cve-id a { color: #1a3b5d; text-decoration: none; }
+  .desc { font-size: 11px; color: #333; }
+
+  .none { color: #3a7d3a; font-style: italic; font-size: 11px; }
+  .footer { margin-top: 30px; font-size: 10px; color: #999;
+            border-top: 1px solid #ccc; padding-top: 6px; }
+</style>
+</head>
+<body>
+
+  <h1>Rapport d'audit de vulnérabilités</h1>
+  <p class="meta">Date du scan : {{ scan.date }}</p>
+  <p class="meta">Cibles : {{ scan.targets | join(", ") }}</p>
+  <p class="meta">Options nmap : {{ scan.scan_options }} — nmap {{ scan.nmap_version }}</p>
+
+  <h2>Résumé</h2>
+  <table class="summary-table">
+    <tr><td>Hôtes analysés</td><td>{{ summary.hosts }}</td></tr>
+    <tr><td>Services détectés</td><td>{{ summary.services }}</td></tr>
+    <tr><td>Vulnérabilités (CVE) trouvées</td><td>{{ summary.cves }}</td></tr>
+  </table>
+
+  {% if summary.breakdown %}
+  <h3>Répartition par gravité</h3>
+  <table class="summary-table">
+    <tr>
+      {% for sev, count in summary.breakdown %}
+        <th><span class="sev sev-{{ sev | lower }}">{{ sev }}</span></th>
+      {% endfor %}
+    </tr>
+    <tr>
+      {% for sev, count in summary.breakdown %}
+        <td class="score">{{ count }}</td>
+      {% endfor %}
+    </tr>
+  </table>
+  {% endif %}
+
+  {% for host in hosts %}
+  <h2>Hôte {{ host.ip }}{% if host.hostname %} ({{ host.hostname }}){% endif %}</h2>
+  <p class="meta">État : {{ host.state }} — {{ host.services | length }} service(s)</p>
+
+    {% for svc in host.services %}
+    <h3>Port {{ svc.port }}/{{ svc.protocol }} — {{ svc.service }}
+        {% if svc.product %}({{ svc.product }} {{ svc.version }}){% endif %}</h3>
+
+      {% if svc.cves %}
+      <table>
+        <tr>
+          <th>CVE</th>
+          <th>Score</th>
+          <th>Gravité</th>
+          <th>Description</th>
+        </tr>
+        {% for cve in svc.cves %}
+        <tr>
+          <td class="cve-id"><a href="{{ cve.reference }}">{{ cve.id }}</a></td>
+          <td class="score">{{ cve.cvss_score if cve.cvss_score is not none else "-" }}</td>
+          <td><span class="sev sev-{{ (cve.severity or 'inconnu') | lower }}">{{ cve.severity or "?" }}</span></td>
+          <td class="desc">{{ cve.description }}</td>
+        </tr>
+        {% endfor %}
+      </table>
+      {% else %}
+      <p class="none">Aucune CVE trouvée pour ce service.</p>
+      {% endif %}
+
+    {% endfor %}
+  {% endfor %}
+
+  <p class="footer">
+    Rapport généré automatiquement — environnement de test isolé.
+    La recherche de CVE par mots-clés peut comporter des faux positifs.
+  </p>
+
+</body>
+</html>

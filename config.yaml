@@ -1,0 +1,12 @@
+# Configuration du scanner de vulnérabilités.
+
+# Cibles à scanner.
+targets:
+  - 192.168.56.110
+# Options passées à nmap :
+#   -sV : détecte les services ET leurs versions. 
+#   -T4 : accélère le scan.
+scan_options: "-sV -T4"
+
+# Fichier de sortie.
+output: reports/scan_result.json

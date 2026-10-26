@@ -1,0 +1,10 @@
+# Module de scan (scanner.py)
+python-nmap>=0.7.1     # pilote nmap depuis Python
+PyYAML>=6.0            # lecture de config.yaml
+
+# Module d'enrichissement CVE (enrichment.py)
+requests>=2.31         # appels à l'API NVD
+
+# Module de rapport (reporter.py)
+jinja2>=3.1            # template du rapport HTML
+weasyprint>=60         # conversion HTML -> PDF

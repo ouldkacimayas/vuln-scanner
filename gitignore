@@ -1,0 +1,11 @@
+# Sorties générées (on garde un exemple dans samples/ à la place)
+reports/
+
+# Environnement Python
+venv/
+__pycache__/
+*.pyc
+
+# Clé API éventuelle, fichiers locaux
+*.env
+.env
