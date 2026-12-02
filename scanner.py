@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 import yaml
 import nmap
 
-SCANNER_VERSION = "0.1.0"
+SCANNER_VERSION = "0.2.0"
 
 
 def load_config(path):
@@ -23,7 +23,7 @@ def run_scan(targets, options):
 
 
 def build_report(nm, targets, options):
-    version_tuple = nm.nmap_version() 
+    version_tuple = nm.nmap_version()
     nmap_version = ".".join(str(n) for n in version_tuple)
 
     report = {
@@ -45,7 +45,7 @@ def build_report(nm, targets, options):
             "services": [],
         }
 
-        for proto in nm[host].all_protocols():          
+        for proto in nm[host].all_protocols():
             for port in sorted(nm[host][proto].keys()):
                 svc = nm[host][proto][port]
                 host_entry["services"].append({
@@ -55,7 +55,8 @@ def build_report(nm, targets, options):
                     "service": svc.get("name", ""),
                     "product": svc.get("product", ""),
                     "version": svc.get("version", ""),
-                    "cves": [],   
+                    "cpe": svc.get("cpe", ""),
+                    "cves": [],
                 })
 
         report["hosts"].append(host_entry)
