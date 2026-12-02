@@ -25,10 +25,13 @@ config.yaml → [ scanner.py ] → scan_result.json
                               [ reporter.py ] → report.html / report.pdf
 ```
 
-- **scanner.py** — lance nmap sur les cibles, récupère les ports, services et
-  versions, et produit un JSON.
-- **enrichment.py** — pour chaque service, interroge l'API du NVD (NIST) pour
-  trouver les CVE associées, avec leur score CVSS et leur gravité.
+- **scanner.py** — lance nmap sur les cibles, récupère les ports, services,
+  versions et l'identifiant CPE détecté par nmap, et produit un JSON.
+- **enrichment.py** — pour chaque service, interroge l'API du NVD (NIST). Il
+  utilise en priorité l'identifiant normalisé **CPE** (correspondance précise
+  produit + plage de versions), et retombe sur une recherche par mots-clés
+  lorsqu'aucun CPE d'application n'est disponible. Chaque CVE est récupérée
+  avec son score CVSS et sa gravité.
 - **reporter.py** — transforme le JSON enrichi en un rapport d'audit HTML/PDF,
   avec les vulnérabilités triées par gravité.
 
@@ -43,9 +46,11 @@ vuln-scanner/
 ├── requirements.txt
 ├── templates/
 │   └── report_template.html
-├── samples/              # exemples de sorties
-└── reports/              # sorties générées (non versionnées)
+└── samples/              # exemples de sorties
 ```
+
+> Le dossier `reports/` (sorties générées) est créé à l'exécution et n'est pas
+> versionné (voir `.gitignore`).
 
 ## Prérequis
 
@@ -89,24 +94,37 @@ python3 reporter.py       # rapport          -> reports/report.html et .pdf
 
 ## Exemple de rapport
 
-Un rapport généré sur une machine [Metasploitable 2](https://docs.rapid7.com/metasploit/metasploitable-2/)
-est disponible dans `samples/report_example.pdf`.
+Un rapport généré sur un lab de test
+([Metasploitable 2](https://docs.rapid7.com/metasploit/metasploitable-2/) et
+une VM Windows volontairement vulnérable) est disponible dans
+`samples/report_example.pdf`.
 
 ## Limites connues
 
-L'enrichissement utilise la **recherche par mots-clés** du NVD
-(`produit + version`). Cette méthode est simple mais imparfaite :
+- Les services pour lesquels nmap ne fournit pas de CPE d'application retombent
+  sur la recherche par mots-clés, qui peut laisser quelques faux positifs
+  résiduels.
+- Les versions exprimées en plage par nmap (ex. « 3.X - 4.X ») ne sont pas
+  utilisées pour filtrer : la recherche porte alors sur le produit entier.
+- Seuls les CPE d'**application** (type `a`) sont exploités. Les CPE de
+  **système** (`o`) sont volontairement ignorés, car les utiliser ferait
+  remonter toute CVE affectant l'OS (faux positifs massifs).
 
-- **Faux positifs** : certaines CVE remontées mentionnent le mot-clé mais
-  concernent un autre produit.
-- **Faux négatifs** : des versions non écrites telles quelles dans les
-  descriptions du NVD peuvent ne rien remonter.
+## Historique des versions
 
-## Améliorations prévues
+- **v0.1.0** — chaîne complète : scan nmap, enrichissement CVE par mots-clés,
+  rapport HTML/PDF.
+- **v0.2.0** — enrichissement par identifiant **CPE** (correspondance produit +
+  plage de versions via le NVD) : supprime les faux positifs croisés de la
+  recherche par mots-clés et comble les versions auparavant manquées.
+- **v0.3.0** — correctif : le matching CPE est limité aux **applications**
+  (`a`). Les CPE de **système** (`o`), qui faisaient remonter toute CVE
+  affectant l'OS, sont écartés au profit du repli par mots-clés.
 
-- **v0.2.0 — matching par CPE** : remplacer la recherche par mots-clés par des
-  identifiants normalisés `cpe:2.3:a:vendor:product:version` pour une
-  corrélation CVE précise, sans faux positifs.
+## Améliorations envisagées
+
+- Résolution CPE plus fine (API CPE du NVD) pour les services sans CPE
+  d'application.
 - Dockerisation de l'outil.
 - Priorisation par exploitabilité (présence d'un exploit public connu).
 

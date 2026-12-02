@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 import yaml
 import nmap
 
-SCANNER_VERSION = "0.2.0"
+SCANNER_VERSION = "0.3.0"
 
 
 def load_config(path):
