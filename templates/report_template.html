@@ -27,19 +27,31 @@
 
   .summary-table td { font-size: 12px; }
 
-  /* Badges de gravité */
-  .sev { display: inline-block; padding: 1px 7px; border-radius: 3px;
-         color: #fff; font-size: 11px; font-weight: bold; white-space: nowrap; }
+  .badge { display: inline-block; padding: 1px 7px; border-radius: 3px;
+           color: #fff; font-size: 11px; font-weight: bold; white-space: nowrap; }
+
   .sev-critical { background: #b00020; }
   .sev-high     { background: #e67300; }
   .sev-medium   { background: #c9a000; }
   .sev-low      { background: #3a7d3a; }
   .sev-inconnu  { background: #777; }
 
+  .prio-urgent  { background: #7b001c; }
+  .prio-elevee  { background: #e67300; }
+  .prio-moyenne { background: #c9a000; }
+  .prio-faible  { background: #3a7d3a; }
+
+  .kev { background: #000; color: #fff; }
+
   .score { text-align: center; font-weight: bold; white-space: nowrap; }
+  .epss { text-align: center; white-space: nowrap; }
   .cve-id { white-space: nowrap; }
   .cve-id a { color: #1a3b5d; text-decoration: none; }
   .desc { font-size: 11px; color: #333; }
+
+  .kev-note { background: #fdecef; border: 1px solid #b00020; color: #b00020;
+              padding: 6px 10px; border-radius: 4px; font-size: 12px;
+              margin-top: 10px; }
 
   .none { color: #3a7d3a; font-style: italic; font-size: 11px; }
   .footer { margin-top: 30px; font-size: 10px; color: #999;
@@ -60,16 +72,40 @@
     <tr><td>Vulnérabilités (CVE) trouvées</td><td>{{ summary.cves }}</td></tr>
   </table>
 
-  {% if summary.breakdown %}
-  <h3>Répartition par gravité</h3>
+  {% if summary.kev_count %}
+  <p class="kev-note">
+    ⚠ {{ summary.kev_count }} vulnérabilité(s) sont <strong>activement exploitées</strong>
+    (catalogue CISA KEV) et doivent être corrigées en priorité.
+  </p>
+  {% endif %}
+
+  {% if summary.prio_breakdown %}
+  <h3>Répartition par priorité</h3>
   <table class="summary-table">
     <tr>
-      {% for sev, count in summary.breakdown %}
-        <th><span class="sev sev-{{ sev | lower }}">{{ sev }}</span></th>
+      {% for prio, count in summary.prio_breakdown %}
+        {% set pclass = {'Urgent':'urgent','Élevée':'elevee','Moyenne':'moyenne','Faible':'faible'}[prio] %}
+        <th><span class="badge prio-{{ pclass }}">{{ prio }}</span></th>
       {% endfor %}
     </tr>
     <tr>
-      {% for sev, count in summary.breakdown %}
+      {% for prio, count in summary.prio_breakdown %}
+        <td class="score">{{ count }}</td>
+      {% endfor %}
+    </tr>
+  </table>
+  {% endif %}
+
+  {% if summary.sev_breakdown %}
+  <h3>Répartition par gravité (CVSS)</h3>
+  <table class="summary-table">
+    <tr>
+      {% for sev, count in summary.sev_breakdown %}
+        <th><span class="badge sev-{{ sev | lower }}">{{ sev }}</span></th>
+      {% endfor %}
+    </tr>
+    <tr>
+      {% for sev, count in summary.sev_breakdown %}
         <td class="score">{{ count }}</td>
       {% endfor %}
     </tr>
@@ -87,16 +123,22 @@
       {% if svc.cves %}
       <table>
         <tr>
+          <th>Priorité</th>
           <th>CVE</th>
-          <th>Score</th>
-          <th>Gravité</th>
+          <th>CVSS</th>
+          <th>EPSS</th>
           <th>Description</th>
         </tr>
         {% for cve in svc.cves %}
         <tr>
+          <td>
+            {% set pclass = {'Urgent':'urgent','Élevée':'elevee','Moyenne':'moyenne','Faible':'faible'}[cve.priority or 'Faible'] %}
+            <span class="badge prio-{{ pclass }}">{{ cve.priority or "Faible" }}</span>
+            {% if cve.kev %}<br><span class="badge kev">EXPLOITÉ</span>{% endif %}
+          </td>
           <td class="cve-id"><a href="{{ cve.reference }}">{{ cve.id }}</a></td>
           <td class="score">{{ cve.cvss_score if cve.cvss_score is not none else "-" }}</td>
-          <td><span class="sev sev-{{ (cve.severity or 'inconnu') | lower }}">{{ cve.severity or "?" }}</span></td>
+          <td class="epss">{{ ((cve.epss or 0) * 100) | round(1) }}%</td>
           <td class="desc">{{ cve.description }}</td>
         </tr>
         {% endfor %}
@@ -110,7 +152,7 @@
 
   <p class="footer">
     Rapport généré automatiquement — environnement de test isolé.
-    La recherche de CVE par mots-clés peut comporter des faux positifs.
+    Priorité = croisement CVSS (gravité), EPSS (probabilité d'exploitation) et CISA KEV (exploitation avérée).
   </p>
 
 </body>

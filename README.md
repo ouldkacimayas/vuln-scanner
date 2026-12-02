@@ -2,7 +2,8 @@
 
 Outil en ligne de commande qui scanne un réseau, identifie les services et
 leurs versions, les croise avec les vulnérabilités connues (CVE) via la base
-du NVD, puis génère un rapport d'audit lisible en HTML et PDF.
+du NVD, les **priorise** (gravité CVSS, probabilité EPSS, exploitation avérée
+CISA KEV), puis génère un rapport d'audit lisible en HTML et PDF.
 
 Projet réalisé en binôme dans le cadre du Master 2 Cybersécurité
 (Université de Caen Normandie / ENSICAEN).
@@ -13,7 +14,7 @@ Projet réalisé en binôme dans le cadre du Master 2 Cybersécurité
 
 ## Fonctionnement
 
-Le projet suit une chaîne en trois étapes, reliées par un fichier JSON :
+Le projet suit une chaîne en quatre étapes, reliées par un fichier JSON :
 
 ```
 config.yaml → [ scanner.py ] → scan_result.json
@@ -21,6 +22,10 @@ config.yaml → [ scanner.py ] → scan_result.json
                               [ enrichment.py ]  (API NVD)
                                       ↓
                               scan_enriched.json
+                                      ↓
+                              [ prioritize.py ]  (CISA KEV + EPSS)
+                                      ↓
+                              scan_prioritized.json
                                       ↓
                               [ reporter.py ] → report.html / report.pdf
 ```
@@ -32,8 +37,13 @@ config.yaml → [ scanner.py ] → scan_result.json
   produit + plage de versions), et retombe sur une recherche par mots-clés
   lorsqu'aucun CPE d'application n'est disponible. Chaque CVE est récupérée
   avec son score CVSS et sa gravité.
-- **reporter.py** — transforme le JSON enrichi en un rapport d'audit HTML/PDF,
-  avec les vulnérabilités triées par gravité.
+- **prioritize.py** — croise chaque CVE avec le catalogue **CISA KEV**
+  (vulnérabilités activement exploitées) et le score **EPSS** (probabilité
+  d'exploitation), puis calcule un niveau de priorité
+  (Urgent / Élevée / Moyenne / Faible).
+- **reporter.py** — transforme le JSON priorisé en un rapport d'audit HTML/PDF :
+  vulnérabilités triées par priorité, score EPSS, et mise en avant des CVE
+  activement exploitées.
 
 ## Arborescence
 
@@ -41,6 +51,7 @@ config.yaml → [ scanner.py ] → scan_result.json
 vuln-scanner/
 ├── scanner.py
 ├── enrichment.py
+├── prioritize.py
 ├── reporter.py
 ├── config.yaml
 ├── requirements.txt
@@ -56,7 +67,8 @@ vuln-scanner/
 
 - Python 3
 - **nmap** installé sur la machine (`sudo apt install nmap`)
-- Un accès Internet pour l'étape d'enrichissement (API NVD)
+- Un accès Internet pour l'enrichissement (API NVD) et la priorisation
+  (CISA KEV, EPSS)
 
 ## Installation
 
@@ -83,14 +95,17 @@ output: reports/scan_result.json
 2. **Lancer la chaîne complète** :
 
 ```bash
-python3 scanner.py        # scan réseau      -> reports/scan_result.json
-python3 enrichment.py     # enrichissement   -> reports/scan_enriched.json
-python3 reporter.py       # rapport          -> reports/report.html et .pdf
+python3 scanner.py        # scan réseau       -> reports/scan_result.json
+python3 enrichment.py     # enrichissement    -> reports/scan_enriched.json
+python3 prioritize.py     # priorisation      -> reports/scan_prioritized.json
+python3 reporter.py       # rapport           -> reports/report.html et .pdf
 ```
 
 > L'enrichissement est volontairement lent (6 s entre chaque requête) pour
 > respecter la limite du NVD sans clé API (5 requêtes / 30 s). Une clé API
 > gratuite (renseignée dans `enrichment.py`) accélère fortement le traitement.
+> La priorisation, elle, est rapide : le catalogue KEV est téléchargé une fois
+> et les scores EPSS sont récupérés par lots.
 
 ## Exemple de rapport
 
@@ -98,6 +113,21 @@ Un rapport généré sur un lab de test
 ([Metasploitable 2](https://docs.rapid7.com/metasploit/metasploitable-2/) et
 une VM Windows volontairement vulnérable) est disponible dans
 `samples/report_example.pdf`.
+
+## Priorisation
+
+Le niveau de priorité croise trois signaux complémentaires :
+
+- **CVSS** — la gravité technique de la vulnérabilité.
+- **EPSS** (FIRST) — la probabilité qu'elle soit exploitée.
+- **CISA KEV** — le fait qu'elle soit *déjà* exploitée dans la nature.
+
+| Priorité | Condition |
+| --- | --- |
+| **Urgent** | présente dans le catalogue CISA KEV |
+| **Élevée** | CVSS ≥ 9 ou EPSS ≥ 0.5 |
+| **Moyenne** | CVSS ≥ 7 ou EPSS ≥ 0.1 |
+| **Faible** | le reste |
 
 ## Limites connues
 
@@ -120,13 +150,17 @@ une VM Windows volontairement vulnérable) est disponible dans
 - **v0.3.0** — correctif : le matching CPE est limité aux **applications**
   (`a`). Les CPE de **système** (`o`), qui faisaient remonter toute CVE
   affectant l'OS, sont écartés au profit du repli par mots-clés.
+- **v0.4.0** — **priorisation avancée** : croisement CVSS × EPSS (FIRST) ×
+  CISA KEV, niveau de priorité par CVE, et mise en avant des vulnérabilités
+  activement exploitées dans le rapport.
 
 ## Améliorations envisagées
 
 - Résolution CPE plus fine (API CPE du NVD) pour les services sans CPE
   d'application.
+- Tests unitaires (pytest) et intégration continue (GitHub Actions).
+- Mode différentiel (comparer deux scans pour voir les CVE nouvelles/corrigées).
 - Dockerisation de l'outil.
-- Priorisation par exploitabilité (présence d'un exploit public connu).
 
 ## Auteurs
 

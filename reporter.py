@@ -1,53 +1,61 @@
-import json 
+import json
+from collections import Counter
 from jinja2 import Environment, FileSystemLoader
 from weasyprint import HTML
- 
-INPUT = "reports/scan_enriched.json"
+
+INPUT = "reports/scan_prioritized.json"
 HTML_OUTPUT = "reports/report.html"
 PDF_OUTPUT = "reports/report.pdf"
 TEMPLATE_DIR = "templates"
 TEMPLATE_NAME = "report_template.html"
- 
+
 SEVERITY_ORDER = ["Critical", "High", "Medium", "Low"]
- 
+PRIORITY_ORDER = ["Urgent", "Élevée", "Moyenne", "Faible"]
+
+
 def build_summary(data):
     n_services = 0
     n_cves = 0
-    counts = {}
- 
+    sev_counts = Counter()
+    prio_counts = Counter()
+    kev_count = 0
+
     for host in data["hosts"]:
         for svc in host["services"]:
             n_services += 1
             for cve in svc["cves"]:
                 n_cves += 1
-                severity = cve.get("severity") or "Inconnu"
-                if severity in counts:
-                    counts[severity] += 1
-                else:
-                    counts[severity] = 1
- 
-    breakdown = []
+                sev_counts[cve.get("severity") or "Inconnu"] += 1
+                prio_counts[cve.get("priority") or "Faible"] += 1
+                if cve.get("kev"):
+                    kev_count += 1
+
+    sev_breakdown = []
     for sev in SEVERITY_ORDER:
-        if counts.get(sev):
-            breakdown.append((sev, counts[sev]))
-    for sev, c in counts.items():
+        if sev_counts.get(sev):
+            sev_breakdown.append((sev, sev_counts[sev]))
+    for sev, c in sev_counts.items():
         if sev not in SEVERITY_ORDER:
-            breakdown.append((sev, c))
- 
+            sev_breakdown.append((sev, c))
+
+    prio_breakdown = [(p, prio_counts[p]) for p in PRIORITY_ORDER if prio_counts.get(p)]
+
     return {
         "hosts": len(data["hosts"]),
         "services": n_services,
         "cves": n_cves,
-        "breakdown": breakdown,
+        "sev_breakdown": sev_breakdown,
+        "prio_breakdown": prio_breakdown,
+        "kev_count": kev_count,
     }
- 
- 
+
+
 def main():
     with open(INPUT, encoding="utf-8") as f:
         data = json.load(f)
 
     summary = build_summary(data)
- 
+
     env = Environment(loader=FileSystemLoader(TEMPLATE_DIR))
     template = env.get_template(TEMPLATE_NAME)
     html_content = template.render(
@@ -55,14 +63,14 @@ def main():
         hosts=data["hosts"],
         summary=summary,
     )
- 
+
     with open(HTML_OUTPUT, "w", encoding="utf-8") as f:
         f.write(html_content)
     print("[+] Rapport HTML :", HTML_OUTPUT)
- 
+
     HTML(string=html_content).write_pdf(PDF_OUTPUT)
     print("[+] Rapport PDF  :", PDF_OUTPUT)
- 
- 
+
+
 if __name__ == "__main__":
     main()
