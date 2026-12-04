@@ -42,6 +42,7 @@
   .prio-faible  { background: #3a7d3a; }
 
   .kev { background: #000; color: #fff; }
+  .exploit { background: #d14800; color: #fff; }
 
   .score { text-align: center; font-weight: bold; white-space: nowrap; }
   .epss { text-align: center; white-space: nowrap; }
@@ -49,9 +50,17 @@
   .cve-id a { color: #1a3b5d; text-decoration: none; }
   .desc { font-size: 11px; color: #333; }
 
+  .exploits { margin-top: 5px; font-size: 10.5px; color: #8a2b00;
+              background: #fff4e5; border-left: 3px solid #d14800;
+              padding: 4px 7px; }
+  .exploits a { color: #8a2b00; }
+
   .kev-note { background: #fdecef; border: 1px solid #b00020; color: #b00020;
               padding: 6px 10px; border-radius: 4px; font-size: 12px;
               margin-top: 10px; }
+  .exploit-note { background: #fff4e5; border: 1px solid #d14800; color: #8a2b00;
+                  padding: 6px 10px; border-radius: 4px; font-size: 12px;
+                  margin-top: 8px; }
 
   .none { color: #3a7d3a; font-style: italic; font-size: 11px; }
   .footer { margin-top: 30px; font-size: 10px; color: #999;
@@ -76,6 +85,13 @@
   <p class="kev-note">
     ⚠ {{ summary.kev_count }} vulnérabilité(s) sont <strong>activement exploitées</strong>
     (catalogue CISA KEV) et doivent être corrigées en priorité.
+  </p>
+  {% endif %}
+
+  {% if summary.exploit_count %}
+  <p class="exploit-note">
+    💥 {{ summary.exploit_count }} vulnérabilité(s) disposent d'un <strong>exploit public</strong>
+    référencé sur Exploit-DB.
   </p>
   {% endif %}
 
@@ -135,11 +151,21 @@
             {% set pclass = {'Urgent':'urgent','Élevée':'elevee','Moyenne':'moyenne','Faible':'faible'}[cve.priority or 'Faible'] %}
             <span class="badge prio-{{ pclass }}">{{ cve.priority or "Faible" }}</span>
             {% if cve.kev %}<br><span class="badge kev">EXPLOITÉ</span>{% endif %}
+            {% if cve.exploits %}<br><span class="badge exploit">EXPLOIT DISPO</span>{% endif %}
           </td>
           <td class="cve-id"><a href="{{ cve.reference }}">{{ cve.id }}</a></td>
           <td class="score">{{ cve.cvss_score if cve.cvss_score is not none else "-" }}</td>
           <td class="epss">{{ ((cve.epss or 0) * 100) | round(1) }}%</td>
-          <td class="desc">{{ cve.description }}</td>
+          <td class="desc">
+            {{ cve.description }}
+            {% if cve.exploits %}
+            <div class="exploits"><strong>Exploit(s) public(s) :</strong>
+              {% for ex in cve.exploits %}
+              <br><a href="{{ ex.url }}">EDB-{{ ex.edb_id }}</a> — {{ ex.title }}
+              {% endfor %}
+            </div>
+            {% endif %}
+          </td>
         </tr>
         {% endfor %}
       </table>
@@ -153,6 +179,7 @@
   <p class="footer">
     Rapport généré automatiquement — environnement de test isolé.
     Priorité = croisement CVSS (gravité), EPSS (probabilité d'exploitation) et CISA KEV (exploitation avérée).
+    Les exploits publics proviennent d'Exploit-DB (searchsploit) et sont fournis à titre indicatif, de façon non exhaustive.
   </p>
 
 </body>

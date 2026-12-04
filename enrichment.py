@@ -100,12 +100,18 @@ def enrich(data, api_key=None):
 
             cpe_match = nmap_cpe_to_nvd(cpe, clean_version(version)) if cpe else None
 
+            label = f"{product} {version}".strip()
+
             try:
                 if cpe_match:
                     print(f"[*] Recherche CVE (CPE) : {cpe_match} ...")
-                    svc["cves"] = query_by_cpe(cpe_match, api_key)
+                    cves = query_by_cpe(cpe_match, api_key)
+                    if not cves:
+                        print(f"    CPE sans résultat, repli (mot-clé) : {label} ...")
+                        time.sleep(delay)
+                        cves = query_by_keyword(product, version, api_key)
+                    svc["cves"] = cves
                 else:
-                    label = f"{product} {version}".strip()
                     print(f"[*] Recherche CVE (mot-clé) : {label} ...")
                     svc["cves"] = query_by_keyword(product, version, api_key)
                 print(f"    -> {len(svc['cves'])} CVE trouvée(s)")

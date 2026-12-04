@@ -1,9 +1,10 @@
 import json
 from collections import Counter
+
 from jinja2 import Environment, FileSystemLoader
 from weasyprint import HTML
 
-INPUT = "reports/scan_prioritized.json"
+INPUT = "reports/scan_exploits.json"
 HTML_OUTPUT = "reports/report.html"
 PDF_OUTPUT = "reports/report.pdf"
 TEMPLATE_DIR = "templates"
@@ -19,6 +20,7 @@ def build_summary(data):
     sev_counts = Counter()
     prio_counts = Counter()
     kev_count = 0
+    exploit_count = 0
 
     for host in data["hosts"]:
         for svc in host["services"]:
@@ -29,6 +31,8 @@ def build_summary(data):
                 prio_counts[cve.get("priority") or "Faible"] += 1
                 if cve.get("kev"):
                     kev_count += 1
+                if cve.get("exploits"):
+                    exploit_count += 1
 
     sev_breakdown = []
     for sev in SEVERITY_ORDER:
@@ -47,6 +51,7 @@ def build_summary(data):
         "sev_breakdown": sev_breakdown,
         "prio_breakdown": prio_breakdown,
         "kev_count": kev_count,
+        "exploit_count": exploit_count,
     }
 
 
