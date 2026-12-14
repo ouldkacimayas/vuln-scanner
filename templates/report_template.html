@@ -44,6 +44,15 @@
   .kev { background: #000; color: #fff; }
   .exploit { background: #d14800; color: #fff; }
 
+  table.chart { border-collapse: collapse; width: 100%; margin: 6px 0 10px; }
+  table.chart td { border: none; padding: 2px 6px; font-size: 11px;
+                   vertical-align: middle; }
+  .bar-label { width: 70px; color: #333; }
+  .bar-cell { width: 75%; }
+  .bar-track { background: #eee; border-radius: 3px; width: 100%; }
+  .bar-fill { height: 13px; border-radius: 3px; min-width: 2px; }
+  .bar-value { width: 28px; text-align: right; font-weight: bold; }
+
   .score { text-align: center; font-weight: bold; white-space: nowrap; }
   .epss { text-align: center; white-space: nowrap; }
   .cve-id { white-space: nowrap; }
@@ -95,36 +104,30 @@
   </p>
   {% endif %}
 
-  {% if summary.prio_breakdown %}
+  {% if summary.prio_chart %}
   <h3>Répartition par priorité</h3>
-  <table class="summary-table">
+  <table class="chart">
+    {% for label, count, pct in summary.prio_chart %}
+    {% set pclass = {'Urgent':'prio-urgent','Élevée':'prio-elevee','Moyenne':'prio-moyenne','Faible':'prio-faible'}[label] %}
     <tr>
-      {% for prio, count in summary.prio_breakdown %}
-        {% set pclass = {'Urgent':'urgent','Élevée':'elevee','Moyenne':'moyenne','Faible':'faible'}[prio] %}
-        <th><span class="badge prio-{{ pclass }}">{{ prio }}</span></th>
-      {% endfor %}
+      <td class="bar-label">{{ label }}</td>
+      <td class="bar-cell"><div class="bar-track"><div class="bar-fill {{ pclass }}" style="width: {{ pct }}%"></div></div></td>
+      <td class="bar-value">{{ count }}</td>
     </tr>
-    <tr>
-      {% for prio, count in summary.prio_breakdown %}
-        <td class="score">{{ count }}</td>
-      {% endfor %}
-    </tr>
+    {% endfor %}
   </table>
   {% endif %}
 
-  {% if summary.sev_breakdown %}
+  {% if summary.sev_chart %}
   <h3>Répartition par gravité (CVSS)</h3>
-  <table class="summary-table">
+  <table class="chart">
+    {% for label, count, pct in summary.sev_chart %}
     <tr>
-      {% for sev, count in summary.sev_breakdown %}
-        <th><span class="badge sev-{{ sev | lower }}">{{ sev }}</span></th>
-      {% endfor %}
+      <td class="bar-label">{{ label }}</td>
+      <td class="bar-cell"><div class="bar-track"><div class="bar-fill sev-{{ label | lower }}" style="width: {{ pct }}%"></div></div></td>
+      <td class="bar-value">{{ count }}</td>
     </tr>
-    <tr>
-      {% for sev, count in summary.sev_breakdown %}
-        <td class="score">{{ count }}</td>
-      {% endfor %}
-    </tr>
+    {% endfor %}
   </table>
   {% endif %}
 

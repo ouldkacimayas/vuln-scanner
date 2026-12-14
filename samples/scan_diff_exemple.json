@@ -1,0 +1,432 @@
+{
+  "diff_info": {
+    "date": "2026-12-13T17:10:39+00:00",
+    "old_scan_date": "2026-12-13T15:44:03Z",
+    "new_scan_date": "2026-12-13T17:05:17Z"
+  },
+  "summary": {
+    "new_cves": 18,
+    "fixed_cves": 15,
+    "unchanged_cves": 271,
+    "opened_services": 2,
+    "closed_services": 8
+  },
+  "new_cves": [
+    {
+      "host": "192.168.56.111",
+      "port": 6667,
+      "service": "irc",
+      "id": "CVE-2026-114713",
+      "cvss_score": 8.6,
+      "severity": "High",
+      "priority": "Urgent",
+      "kev": true
+    },
+    {
+      "host": "192.168.56.104",
+      "port": 49175,
+      "service": "java-rmi",
+      "id": "CVE-2011-0381",
+      "cvss_score": 10.0,
+      "severity": "High",
+      "priority": "Élevée",
+      "kev": false
+    },
+    {
+      "host": "192.168.56.104",
+      "port": 49175,
+      "service": "java-rmi",
+      "id": "CVE-2013-0935",
+      "cvss_score": 9.3,
+      "severity": "High",
+      "priority": "Élevée",
+      "kev": false
+    },
+    {
+      "host": "192.168.56.104",
+      "port": 49175,
+      "service": "java-rmi",
+      "id": "CVE-2011-3556",
+      "cvss_score": 7.5,
+      "severity": "High",
+      "priority": "Élevée",
+      "kev": false
+    },
+    {
+      "host": "192.168.56.104",
+      "port": 49175,
+      "service": "java-rmi",
+      "id": "CVE-2010-0094",
+      "cvss_score": 7.5,
+      "severity": "High",
+      "priority": "Élevée",
+      "kev": false
+    },
+    {
+      "host": "192.168.56.111",
+      "port": 6667,
+      "service": "irc",
+      "id": "CVE-2010-2075",
+      "cvss_score": 7.5,
+      "severity": "High",
+      "priority": "Élevée",
+      "kev": false
+    },
+    {
+      "host": "192.168.56.111",
+      "port": 6667,
+      "service": "irc",
+      "id": "CVE-2016-7144",
+      "cvss_score": 8.1,
+      "severity": "High",
+      "priority": "Moyenne",
+      "kev": false
+    },
+    {
+      "host": "192.168.56.104",
+      "port": 49175,
+      "service": "java-rmi",
+      "id": "CVE-2011-0388",
+      "cvss_score": 7.8,
+      "severity": "High",
+      "priority": "Moyenne",
+      "kev": false
+    },
+    {
+      "host": "192.168.56.111",
+      "port": 6667,
+      "service": "irc",
+      "id": "CVE-2023-50784",
+      "cvss_score": 7.5,
+      "severity": "High",
+      "priority": "Moyenne",
+      "kev": false
+    },
+    {
+      "host": "192.168.56.111",
+      "port": 6667,
+      "service": "irc",
+      "id": "CVE-2009-4893",
+      "cvss_score": 6.8,
+      "severity": "Medium",
+      "priority": "Faible",
+      "kev": false
+    },
+    {
+      "host": "192.168.56.104",
+      "port": 49175,
+      "service": "java-rmi",
+      "id": "CVE-2011-3557",
+      "cvss_score": 6.8,
+      "severity": "Medium",
+      "priority": "Faible",
+      "kev": false
+    },
+    {
+      "host": "192.168.56.111",
+      "port": 6667,
+      "service": "irc",
+      "id": "CVE-2017-13649",
+      "cvss_score": 5.5,
+      "severity": "Medium",
+      "priority": "Faible",
+      "kev": false
+    },
+    {
+      "host": "192.168.56.111",
+      "port": 6667,
+      "service": "irc",
+      "id": "CVE-2013-7384",
+      "cvss_score": 5.0,
+      "severity": "Medium",
+      "priority": "Faible",
+      "kev": false
+    },
+    {
+      "host": "192.168.56.104",
+      "port": 49175,
+      "service": "java-rmi",
+      "id": "CVE-2003-1290",
+      "cvss_score": 5.0,
+      "severity": "Medium",
+      "priority": "Faible",
+      "kev": false
+    },
+    {
+      "host": "192.168.56.111",
+      "port": 6667,
+      "service": "irc",
+      "id": "CVE-2013-6413",
+      "cvss_score": 5.0,
+      "severity": "Medium",
+      "priority": "Faible",
+      "kev": false
+    },
+    {
+      "host": "192.168.56.104",
+      "port": 49175,
+      "service": "java-rmi",
+      "id": "CVE-2013-0424",
+      "cvss_score": 5.0,
+      "severity": "Medium",
+      "priority": "Faible",
+      "kev": false
+    },
+    {
+      "host": "192.168.56.104",
+      "port": 49175,
+      "service": "java-rmi",
+      "id": "CVE-2013-0652",
+      "cvss_score": 5.0,
+      "severity": "Medium",
+      "priority": "Faible",
+      "kev": false
+    },
+    {
+      "host": "192.168.56.104",
+      "port": 49175,
+      "service": "java-rmi",
+      "id": "CVE-2007-1419",
+      "cvss_score": 4.3,
+      "severity": "Medium",
+      "priority": "Faible",
+      "kev": false
+    }
+  ],
+  "fixed_cves": [
+    {
+      "host": "192.168.56.104",
+      "port": 49157,
+      "service": "java-rmi",
+      "id": "CVE-2011-0381",
+      "cvss_score": 10.0,
+      "severity": "High",
+      "priority": "Élevée",
+      "kev": false
+    },
+    {
+      "host": "192.168.56.111",
+      "port": 21,
+      "service": "ftp",
+      "id": "CVE-2011-2523",
+      "cvss_score": 9.8,
+      "severity": "Critical",
+      "priority": "Élevée",
+      "kev": false
+    },
+    {
+      "host": "192.168.56.111",
+      "port": 23,
+      "service": "telnet",
+      "id": "CVE-2021-27171",
+      "cvss_score": 9.8,
+      "severity": "Critical",
+      "priority": "Élevée",
+      "kev": false
+    },
+    {
+      "host": "192.168.56.104",
+      "port": 49157,
+      "service": "java-rmi",
+      "id": "CVE-2013-0935",
+      "cvss_score": 9.3,
+      "severity": "High",
+      "priority": "Élevée",
+      "kev": false
+    },
+    {
+      "host": "192.168.56.104",
+      "port": 49157,
+      "service": "java-rmi",
+      "id": "CVE-2011-3556",
+      "cvss_score": 7.5,
+      "severity": "High",
+      "priority": "Élevée",
+      "kev": false
+    },
+    {
+      "host": "192.168.56.104",
+      "port": 49157,
+      "service": "java-rmi",
+      "id": "CVE-2010-0094",
+      "cvss_score": 7.5,
+      "severity": "High",
+      "priority": "Élevée",
+      "kev": false
+    },
+    {
+      "host": "192.168.56.104",
+      "port": 49157,
+      "service": "java-rmi",
+      "id": "CVE-2011-0388",
+      "cvss_score": 7.8,
+      "severity": "High",
+      "priority": "Moyenne",
+      "kev": false
+    },
+    {
+      "host": "192.168.56.111",
+      "port": 23,
+      "service": "telnet",
+      "id": "CVE-2000-1195",
+      "cvss_score": 7.5,
+      "severity": "High",
+      "priority": "Moyenne",
+      "kev": false
+    },
+    {
+      "host": "192.168.56.111",
+      "port": 23,
+      "service": "telnet",
+      "id": "CVE-2022-39028",
+      "cvss_score": 7.5,
+      "severity": "High",
+      "priority": "Moyenne",
+      "kev": false
+    },
+    {
+      "host": "192.168.56.104",
+      "port": 49157,
+      "service": "java-rmi",
+      "id": "CVE-2011-3557",
+      "cvss_score": 6.8,
+      "severity": "Medium",
+      "priority": "Faible",
+      "kev": false
+    },
+    {
+      "host": "192.168.56.111",
+      "port": 23,
+      "service": "telnet",
+      "id": "CVE-2020-8797",
+      "cvss_score": 6.7,
+      "severity": "Medium",
+      "priority": "Faible",
+      "kev": false
+    },
+    {
+      "host": "192.168.56.104",
+      "port": 49157,
+      "service": "java-rmi",
+      "id": "CVE-2003-1290",
+      "cvss_score": 5.0,
+      "severity": "Medium",
+      "priority": "Faible",
+      "kev": false
+    },
+    {
+      "host": "192.168.56.104",
+      "port": 49157,
+      "service": "java-rmi",
+      "id": "CVE-2013-0424",
+      "cvss_score": 5.0,
+      "severity": "Medium",
+      "priority": "Faible",
+      "kev": false
+    },
+    {
+      "host": "192.168.56.104",
+      "port": 49157,
+      "service": "java-rmi",
+      "id": "CVE-2013-0652",
+      "cvss_score": 5.0,
+      "severity": "Medium",
+      "priority": "Faible",
+      "kev": false
+    },
+    {
+      "host": "192.168.56.104",
+      "port": 49157,
+      "service": "java-rmi",
+      "id": "CVE-2007-1419",
+      "cvss_score": 4.3,
+      "severity": "Medium",
+      "priority": "Faible",
+      "kev": false
+    }
+  ],
+  "opened_services": [
+    {
+      "host": "192.168.56.104",
+      "port": 49175,
+      "protocol": "tcp",
+      "service": "java-rmi",
+      "product": "Java RMI",
+      "version": ""
+    },
+    {
+      "host": "192.168.56.104",
+      "port": 49176,
+      "protocol": "tcp",
+      "service": "tcpwrapped",
+      "product": "",
+      "version": ""
+    }
+  ],
+  "closed_services": [
+    {
+      "host": "192.168.56.104",
+      "port": 49157,
+      "protocol": "tcp",
+      "service": "java-rmi",
+      "product": "Java RMI",
+      "version": ""
+    },
+    {
+      "host": "192.168.56.104",
+      "port": 49158,
+      "protocol": "tcp",
+      "service": "tcpwrapped",
+      "product": "",
+      "version": ""
+    },
+    {
+      "host": "192.168.56.111",
+      "port": 21,
+      "protocol": "tcp",
+      "service": "ftp",
+      "product": "vsftpd",
+      "version": "2.3.4"
+    },
+    {
+      "host": "192.168.56.111",
+      "port": 23,
+      "protocol": "tcp",
+      "service": "telnet",
+      "product": "Linux telnetd",
+      "version": ""
+    },
+    {
+      "host": "192.168.56.111",
+      "port": 512,
+      "protocol": "tcp",
+      "service": "exec",
+      "product": "netkit-rsh rexecd",
+      "version": ""
+    },
+    {
+      "host": "192.168.56.111",
+      "port": 513,
+      "protocol": "tcp",
+      "service": "login",
+      "product": "",
+      "version": ""
+    },
+    {
+      "host": "192.168.56.111",
+      "port": 514,
+      "protocol": "tcp",
+      "service": "shell",
+      "product": "Netkit rshd",
+      "version": ""
+    },
+    {
+      "host": "192.168.56.111",
+      "port": 1524,
+      "protocol": "tcp",
+      "service": "bindshell",
+      "product": "Metasploitable root shell",
+      "version": ""
+    }
+  ]
+}

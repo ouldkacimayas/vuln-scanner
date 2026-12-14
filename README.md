@@ -1,10 +1,13 @@
 # Scanner de vulnérabilités automatisé
 
+![CI](https://github.com/ouldkacimayas/vuln-scanner/actions/workflows/ci.yml/badge.svg)
+
 Outil en ligne de commande qui scanne un réseau, identifie les services et
 leurs versions, les croise avec les vulnérabilités connues (CVE) via la base
 du NVD, les **priorise** (gravité CVSS, probabilité EPSS, exploitation avérée
 CISA KEV), recense les **exploits publics** associés (Exploit-DB), puis génère
-un rapport d'audit lisible en HTML et PDF.
+un rapport d'audit lisible en HTML et PDF (avec graphiques de répartition).
+Un **mode différentiel** permet de comparer deux scans dans le temps.
 
 Projet réalisé en binôme dans le cadre du Master 2 Cybersécurité
 (Université de Caen Normandie / ENSICAEN).
@@ -48,8 +51,17 @@ config.yaml → [ scanner.py ] → scan_result.json
 - **exploits.py** — pour chaque CVE, recherche un **exploit public** via
   `searchsploit` (Exploit-DB) et ajoute titre, EDB-ID et lien.
 - **reporter.py** — transforme le JSON final en rapport d'audit HTML/PDF :
-  vulnérabilités triées par priorité, score EPSS, CVE activement exploitées et
-  exploits publics associés.
+  synthèse, graphiques de répartition (priorité et gravité), vulnérabilités
+  triées par priorité, score EPSS, CVE activement exploitées et exploits
+  publics associés.
+
+Deux outils complètent la chaîne :
+
+- **audit.py** — orchestrateur : exécute toute la chaîne en une seule commande,
+  et s'arrête proprement si une étape échoue.
+- **diff.py** — mode différentiel : compare deux rapports (deux scans à des
+  dates différentes) et liste les CVE **apparues**, **corrigées** et les
+  services **ouverts / fermés**.
 
 ## Arborescence
 
@@ -60,35 +72,81 @@ vuln-scanner/
 ├── prioritize.py
 ├── exploits.py
 ├── reporter.py
+├── diff.py                 # mode différentiel
+├── audit.py                # orchestrateur (chaîne complète)
 ├── config.yaml
 ├── requirements.txt
+├── conftest.py             # configuration des tests
+├── Dockerfile
+├── docker-compose.yml
+├── .dockerignore
 ├── templates/
 │   └── report_template.html
-└── samples/              # exemples de sorties
+├── tests/                  # tests unitaires (pytest)
+│   ├── test_enrichment.py
+│   ├── test_prioritize.py
+│   └── test_exploits.py
+├── .github/
+│   └── workflows/
+│       └── ci.yml          # intégration continue (GitHub Actions)
+└── samples/                # exemples de sorties
 ```
 
 > Le dossier `reports/` (sorties générées) est créé à l'exécution et n'est pas
 > versionné (voir `.gitignore`).
 
-## Prérequis
-
-- Python 3
-- **nmap** installé (`sudo apt install nmap`)
-- **searchsploit** / Exploit-DB installé (`sudo apt install exploitdb`, déjà
-  présent sur Kali ; à mettre à jour avec `searchsploit -u`)
-- Un accès Internet pour l'enrichissement (API NVD) et la priorisation
-  (CISA KEV, EPSS)
-
 ## Installation
+
+Deux options au choix : **installation native** ou **Docker**.
+
+### Option A — Installation native
+
+Dépendances système (Debian / Kali) :
+
+```bash
+sudo apt install -y nmap exploitdb \
+  libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 \
+  libgdk-pixbuf-2.0-0 libffi-dev fonts-dejavu-core
+```
+
+- `nmap` — le scan réseau
+- `exploitdb` — fournit `searchsploit` (déjà présent sur Kali ; à mettre à jour
+  avec `searchsploit -u`)
+- les bibliothèques `lib*` — dépendances natives de WeasyPrint (génération PDF)
+
+Dépendances Python (idéalement dans un environnement virtuel) :
 
 ```bash
 git clone https://github.com/ouldkacimayas/vuln-scanner.git
 cd vuln-scanner
+python3 -m venv venv
+source venv/bin/activate
 pip install -r requirements.txt
 ```
 
-> Sur Debian/Kali, WeasyPrint peut nécessiter quelques bibliothèques système :
-> `sudo apt install libpango-1.0-0 libpangocairo-1.0-0`
+Un accès Internet est nécessaire pour l'enrichissement (API NVD) et la
+priorisation (CISA KEV, EPSS).
+
+### Option B — Docker
+
+Tout l'environnement (nmap, searchsploit, WeasyPrint, dépendances Python) est
+embarqué dans l'image. Aucune installation manuelle n'est requise.
+
+```bash
+docker compose build
+docker compose run --rm scanner
+```
+
+Options utiles (transmises à `audit.py`) :
+
+```bash
+docker compose run --rm scanner -k VOTRE_CLE_NVD
+docker compose run --rm scanner --diff reports/ancien_scan.json
+```
+
+> `docker-compose.yml` active `network_mode: host` (pour atteindre le réseau de
+> test) et monte le dossier `reports/` afin que les rapports générés dans le
+> conteneur soient accessibles sur la machine hôte.
 
 ## Utilisation
 
@@ -96,12 +154,19 @@ pip install -r requirements.txt
 
 ```yaml
 targets:
-  - 192.168.56.110      # IP de la machine cible (lab isolé)
+  - 192.168.56.111      # IP de la machine cible (lab isolé)
 scan_options: "-sV -T4"
 output: reports/scan_result.json
 ```
 
-2. **Lancer la chaîne** :
+2. **Lancer la chaîne complète** en une commande :
+
+```bash
+python3 audit.py                 # chaîne complète
+python3 audit.py -k VOTRE_CLE    # avec clé API NVD (enrichissement accéléré)
+```
+
+Ou étape par étape :
 
 ```bash
 python3 scanner.py        # scan réseau       -> reports/scan_result.json
@@ -113,16 +178,29 @@ python3 reporter.py       # rapport           -> reports/report.html et .pdf
 
 > L'enrichissement est volontairement lent (6 s entre chaque requête) pour
 > respecter la limite du NVD sans clé API (5 requêtes / 30 s). Une clé API
-> gratuite (renseignée dans `enrichment.py`) accélère fortement le traitement.
-> La priorisation et la recherche d'exploits sont rapides (KEV téléchargé une
-> fois, EPSS par lots, searchsploit en local).
+> gratuite accélère fortement le traitement. La priorisation et la recherche
+> d'exploits sont rapides (KEV téléchargé une fois, EPSS par lots, searchsploit
+> en local).
 
-## Exemple de rapport
+## Mode différentiel
 
-Un rapport généré sur un lab de test
-([Metasploitable 2](https://docs.rapid7.com/metasploit/metasploitable-2/) et
-une VM Windows volontairement vulnérable) est disponible dans
-`samples/report_example.pdf`.
+`diff.py` compare deux rapports enrichis (sorties de `prioritize.py` ou
+`exploits.py`) produits à deux dates différentes :
+
+```bash
+python3 diff.py reports/ancien_scan.json reports/scan_exploits.json
+```
+
+Il produit un `scan_diff.json` et un résumé : nombre de CVE **apparues**,
+**corrigées**, inchangées, et services **ouverts / fermés**. C'est la logique
+d'un suivi d'audit : scanner, corriger, re-scanner, et prouver objectivement
+ce qui a changé.
+
+Il peut aussi être enchaîné directement après la chaîne :
+
+```bash
+python3 audit.py --diff reports/ancien_scan.json
+```
 
 ## Priorisation
 
@@ -130,7 +208,7 @@ Le niveau de priorité croise trois signaux complémentaires :
 
 - **CVSS** — la gravité technique de la vulnérabilité.
 - **EPSS** (FIRST) — la probabilité qu'elle soit exploitée.
-- **CISA KEV** — le fait qu'elle soit *déjà* exploitée dans la nature.
+- **CISA KEV** — le fait qu'elle soit *déjà* exploitée.
 
 | Priorité | Condition |
 | --- | --- |
@@ -141,6 +219,19 @@ Le niveau de priorité croise trois signaux complémentaires :
 
 La disponibilité d'un **exploit public** (Exploit-DB) est indiquée en plus,
 comme signal d'exploitabilité concret.
+
+## Tests et intégration continue
+
+Les fonctions critiques (enrichissement, priorisation, exploits) sont couvertes
+par des tests unitaires (`pytest`) :
+
+```bash
+python3 -m pytest -v
+```
+
+À chaque *push* sur GitHub, une **intégration continue** (GitHub Actions,
+`.github/workflows/ci.yml`) installe les dépendances, lance `flake8` (erreurs de
+syntaxe) puis la suite de tests, sur Python 3.11.
 
 ## Limites connues
 
@@ -154,6 +245,11 @@ comme signal d'exploitabilité concret.
   toujours : certains services peuvent rester sans CVE.
 - La liste des exploits (Exploit-DB) est fournie à titre indicatif et de façon
   non exhaustive.
+- **Mode différentiel** : un service qui disparaît entre deux scans est compté
+  comme « corrigé », mais cela peut aussi venir d'un service non interrogé ce
+  jour-là (timeout, machine éteinte) ou d'un **port éphémère** réattribué
+  (ex. Java RMI) — ce n'est pas toujours une vraie remédiation. Les résultats
+  d'enrichissement peuvent aussi légèrement varier d'un run à l'autre.
 
 ## Historique des versions
 
@@ -167,14 +263,17 @@ comme signal d'exploitabilité concret.
   CISA KEV, niveau de priorité par CVE.
 - **v0.5.0** — recensement des **exploits publics** (Exploit-DB / searchsploit)
   et repli mot-clé quand le CPE ne renvoie rien.
+- **v0.6.0** — **outillage et industrialisation** : graphiques de répartition
+  dans le rapport, mode différentiel (`diff.py`), orchestrateur (`audit.py`),
+  tests unitaires + intégration continue, dockerisation (Dockerfile +
+  docker-compose).
 
 ## Améliorations envisagées
 
+- Conseils de remédiation par CVE (rapport actionnable).
 - Résolution CPE plus fine (API CPE du NVD) et meilleure normalisation des
   versions.
-- Tests unitaires (pytest) et intégration continue (GitHub Actions).
-- Mode différentiel (comparer deux scans).
-- Dockerisation de l'outil.
+- Journalisation (module `logging`) et profils de scan configurables.
 
 ## Auteurs
 

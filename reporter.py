@@ -14,6 +14,13 @@ SEVERITY_ORDER = ["Critical", "High", "Medium", "Low"]
 PRIORITY_ORDER = ["Urgent", "Élevée", "Moyenne", "Faible"]
 
 
+def to_chart(breakdown):
+    if not breakdown:
+        return []
+    maximum = max(count for _, count in breakdown) or 1
+    return [(label, count, round(count / maximum * 100)) for label, count in breakdown]
+
+
 def build_summary(data):
     n_services = 0
     n_cves = 0
@@ -48,8 +55,8 @@ def build_summary(data):
         "hosts": len(data["hosts"]),
         "services": n_services,
         "cves": n_cves,
-        "sev_breakdown": sev_breakdown,
-        "prio_breakdown": prio_breakdown,
+        "prio_chart": to_chart(prio_breakdown),
+        "sev_chart": to_chart(sev_breakdown),
         "kev_count": kev_count,
         "exploit_count": exploit_count,
     }

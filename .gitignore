@@ -4,6 +4,7 @@ reports/
 # Environnement Python
 venv/
 __pycache__/
+.pytest_cache/
 *.pyc
 
 # Clé API éventuelle, fichiers locaux
