@@ -60,8 +60,8 @@ Deux outils complètent la chaîne :
 - **audit.py** — orchestrateur : exécute toute la chaîne en une seule commande,
   et s'arrête proprement si une étape échoue.
 - **diff.py** — mode différentiel : compare deux rapports (deux scans à des
-  dates différentes) et liste les CVE **apparues**, **corrigées** et les
-  services **ouverts / fermés**.
+  dates différentes) et liste les CVE **apparues**, **non observées** et les
+  changements de services observés.
 
 ## Arborescence
 
@@ -191,10 +191,14 @@ python3 reporter.py       # rapport           -> reports/report.html et .pdf
 python3 diff.py reports/ancien_scan.json reports/scan_exploits.json
 ```
 
-Il produit un `scan_diff.json` et un résumé : nombre de CVE **apparues**,
-**corrigées**, inchangées, et services **ouverts / fermés**. C'est la logique
-d'un suivi d'audit : scanner, corriger, re-scanner, et prouver objectivement
-ce qui a changé.
+Le fichier `scan_diff.json` distingue les constats nouveaux, persistants et
+**non observés**. Une machine indisponible, un changement de périmètre ou un
+rapport incomplet peuvent expliquer une absence. Une correction doit être
+validée séparément avant de clôturer le constat.
+
+Dans le JSON, `not_observed_cves` remplace `fixed_cves` à la racine (liste)
+et dans `summary` (nombre). Le champ historique `closed_services` désigne
+les services absents du nouveau rapport, sans preuve de fermeture.
 
 Il peut aussi être enchaîné directement après la chaîne :
 
