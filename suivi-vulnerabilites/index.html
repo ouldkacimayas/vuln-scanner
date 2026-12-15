@@ -28,7 +28,7 @@ em{display:inline-block;font:600 12px system-ui;padding:5px 10px;border-radius:2
 @media(max-width:760px){thead{display:none}tr{display:grid;grid-template-columns:1fr 1fr;padding:12px;border-bottom:1px solid var(--line)}td{border:none;padding:5px}td:last-child{grid-column:2;grid-row:3}td button{width:100%}}
 @media print{aside,nav,#board,.upload{display:none!important}body,body.dark{padding:0;background:white;color:#112;--paper:white;--line:#ddd;--accent:#08786e;color-scheme:light;print-color-adjust:exact}#charts{display:grid!important;grid-template-columns:1fr 1fr}#charts button{display:grid}#plan,#tablebox{display:block!important;overflow:visible!important}thead{display:table-header-group}tr{display:table-row}td{font-size:9px}article{min-width:100px}#timeline{display:none}}
 </style>
-<style>/*STYLE*/</style><dialog id="delta"><button onclick="this.parentNode.close()">Fermer</button><div id="deltaRows"></div></dialog><aside><strong>Suivi des vulnérabilités</strong><button>◫　Vue d’ensemble</button><button>☷　Constats</button><button>▥　Remédiations</button><button>↗　Historique</button><button>✓　Validation et qualité</button><button onclick="document.body.classList.toggle('dark');localStorage.dark=document.body.classList.contains('dark')">◐　Changer de thème</button></aside>
+<style>/*STYLE*/</style><dialog id="delta"><button onclick="this.parentNode.close()">Fermer</button><div id="deltaRows"></div></dialog><aside><strong>Suivi des vulnérabilités</strong><button>◫　Vue d’ensemble</button><button>☷　Constats</button><button>▥　Remédiations</button><button>↗　Historique</button><button>✓　Validation et qualité</button><button>◷　Performance</button><button onclick="document.body.classList.toggle('dark');localStorage.dark=document.body.classList.contains('dark')">◐　Changer de thème</button></aside>
 <header><div><small>AUDIT SSI　 /　 PILOTAGE</small><h1>Suivi des vulnérabilités</h1></div><nav><button onclick="muted.clear();draw();print()">Synthèse PDF</button><button class="primary" type="button" id="openImport">+ Importer un JSON</button></nav></header>
 <section id="imports" class="panel" hidden>
 <label>Choisir un fichier JSON <input type="file" id="file" accept=".json,application/json" style="max-width:100%"></label>
@@ -40,11 +40,14 @@ em{display:inline-block;font:600 12px system-ui;padding:5px 10px;border-radius:2
 <p id="rate"></p><progress id="bar" max="100"></progress>
 <div id="charts"></div><div id="timeline" class="panel"></div><div id="plan"><h2>Plan d’action</h2><nav><input id="query" placeholder="CVE, IP, responsable…" type=search><select id="status"></select><select id="priority"></select></nav><p id="count"></p>
 <div id="board"></div><div id="tablebox" style="overflow:auto"><table><thead><tr><th>CVE</th><th>Équipement</th><th>Priorité</th><th>Statut actuel</th><th>Responsable / action</th><th>Échéance</th><th></th></tr></thead><tbody id="list"></tbody></table></div></div>
-<dialog id="modal"><form id="form"><h2 id="title"></h2><p id="details"></p><div id="advice" class="summary"></div><label>Statut<select id="state"></select></label><label>Responsable<input id="owner"></label><label>Échéance<input type=date id="due"></label><label>Action ou justificatif<textarea id="note" rows=3></textarea></label><label>Bulletin retenu ou référence éditeur<input id="bulletin" maxlength="800"></label>
+<dialog id="modal"><form id="form"><h2 id="title"></h2><p id="details"></p><div id="advice" class="summary"></div><label>Statut<select id="state"></select></label><fieldset id="fpBox" hidden><legend>Justification du faux positif</legend>
+<label>Source vérifiée<input id="fpSource" maxlength="800" placeholder="Bulletin ou inventaire daté"></label>
+<label>Motif de la décision<textarea id="fpReason" maxlength="1500"></textarea></label>
+</fieldset><label>Responsable<input id="owner"></label><label>Échéance<input type=date id="due"></label><label>Action ou justificatif<textarea id="note" rows=3></textarea></label><label>Bulletin retenu ou référence éditeur<input id="bulletin" maxlength="800"></label>
 <label>Mesure temporaire<textarea id="temporary" rows="2"></textarea></label>
 <label>Preuve de correction (obligatoire pour valider)<input id="evidence" placeholder="Référence du ticket ou compte rendu" maxlength="800"></label>
 <button class="primary">Enregistrer</button> <button type=button onclick="modal.close()">Annuler</button><p id="history"></p></form></dialog>
-<div id="quality" class="panel" hidden></div>
+<div id="performance" class="panel" hidden></div><div id="quality" class="panel" hidden></div>
 <dialog id="annotation"><form id="annotate"><h2 id="caseName"></h2>
 <label>Verdict<select id="verdict"><option>Confirmé</option><option>Faux positif</option><option>Indéterminé</option></select></label>
 <label>Source ou pièce manquante<input required maxlength="1500" id="proof"></label>
@@ -68,16 +71,18 @@ async function load(reset=true){
 }
 function fields(k){return changes[k]?.at(-1)[1]||[0,'','','']}
 let page=0
-const menu=[...document.querySelectorAll('aside button')].slice(0,5)
+const menu=[...document.querySelectorAll('aside button')].slice(0,6)
 if(localStorage.dark==='true')document.body.classList.add('dark')
 function view(i){
  page=i
  menu.forEach((b,j)=>b.classList.toggle('active',i===j))
- document.querySelector('h1').textContent=['Vue d’ensemble','Registre des constats','Suivi des remédiations','Historique des audits','Validation et qualité'][i]
+ document.querySelector('h1').textContent=['Vue d’ensemble','Registre des constats','Suivi des remédiations','Historique des audits','Validation et qualité','Performance'][i]
  el('charts').hidden=i!==0
  el('timeline').hidden=i!==3&&i!==0
  el('plan').hidden=i>=3
  el('quality').hidden=i!==4
+ el('performance').hidden=i!==5
+ if(i===5&&audits?.length)displayPerformance(audits[el('audit').selectedIndex])
  if(i===4)refreshQuality()
  el('board').hidden=i!==2
  el('tablebox').hidden=i===2
@@ -109,10 +114,14 @@ function graphs(keys,a){
  /*HISTORY*/
  /*QUALITY*/
 /*ADVICE*/
+/*METRICS*/
+function toggleFP(){el('fpBox').hidden=el('state').selectedIndex!==6}
+el('state').onchange=toggleFP
 function datestr(d){return isNaN(Date.parse(d))?d:new Date(d).toLocaleString('fr-FR',{dateStyle:'medium',timeStyle:'short'})}
 function draw(){
  if(page===4)refreshQuality()
  const a=audits[el('audit').selectedIndex],prev=audits[el('base').selectedIndex-1],keys=Object.keys(a.rows)
+ if(page===5)displayPerformance(a)
  let info=(el('exampleBtn').dataset.demo?'Simulation · ':a.date==='2026-12-14T14:51:47Z'?'Exemple · ':'')+'Audit du '+datestr(a.date)+' · '+a.hosts+' équipement(s)'
  if(prev)info+=' · Par rapport au '+datestr(prev.date)+' : '+keys.filter(k=>!prev.rows[k]).length+' nouveaux, '+keys.filter(k=>prev.rows[k]).length+' communs, '+Object.keys(prev.rows).filter(k=>!a.rows[k]).length+' non observés (correction à confirmer).'
  el('diff').textContent=info
@@ -135,18 +144,21 @@ function draw(){
  tr.cells[2].replaceChildren(badge)
  if(late(fields(k)))tr.lastChild.className='late'
  const btn=document.createElement('button');btn.textContent='Gérer';tr.insertCell().append(btn)
- btn.onclick=()=>{if(el('exampleBtn').dataset.demo){alert('Quitte la démo pour modifier les actions.');return}current=k;showAdvice(a.rows[k],fields(k));const [cv,ep]=a.rows[k].slice(5);el('details').textContent='CVSS '+(cv??'—')+'   ·   EPSS '+(typeof ep==='number'?(100*ep).toLocaleString('fr-FR',{maximumFractionDigits:3})+' %':'—');el('title').textContent=id+' · '+ip+':'+p;el('state').selectedIndex=s;el('owner').value=o;el('due').value=d;el('note').value=n;el('history').textContent=(changes[k]||[]).map(([time,f])=>time+' UTC · '+states[f[0]]+' · '+f.slice(1).join(' ')).join('\n');el('modal').showModal()}
+ btn.onclick=()=>{if(el('exampleBtn').dataset.demo){alert('Quitte la démo pour modifier les actions.');return}current=k;showAdvice(a.rows[k],fields(k));const [cv,ep]=a.rows[k].slice(5);el('details').textContent='CVSS '+(cv??'—')+'   ·   EPSS '+(typeof ep==='number'?(100*ep).toLocaleString('fr-FR',{maximumFractionDigits:3})+' %':'—');el('title').textContent=id+' · '+ip+':'+p;el('state').selectedIndex=s;toggleFP();el('fpSource').value=fields(k)[7]||'';el('fpReason').value=fields(k)[8]||'';el('owner').value=o;el('due').value=d;el('note').value=n;el('history').textContent=(changes[k]||[]).map(([time,f])=>time+' UTC · '+states[f[0]]+' · '+f.slice(1).join(' ')).join('\n');el('modal').showModal()}
  const card=node(columns[s],'button',id+' · '+pr);node(card,'div',ip+':'+p);node(card,'div',[o,d].filter(Boolean).join(' · '));card.onclick=btn.onclick
  }
  el('count').textContent=body.rows.length+' lignes affichées sur '+keys.length+' · Indicateurs calculés sur tout l’audit'
 }
 for(const id of ['audit','base','status','priority','query'])el(id).oninput=draw
 el('form').onsubmit=async e=>{e.preventDefault()
+if(el('state').selectedIndex===6&&(!el('fpSource').value.trim()||!el('fpReason').value.trim())){
+ alert('Indique la source vérifiée et le motif du faux positif.');return
+}
 if(el('state').selectedIndex===4&&!el('evidence').value.trim()){
  alert('Ajoute une référence de preuve avant de valider la correction.')
  el('evidence').focus();return
 }
-try{await post('/edit',{key:current,fields:[el('state').selectedIndex,...['owner','due','note','bulletin','temporary','evidence'].map(id=>el(id).value)]});el('modal').close();await load(false)}catch(err){alert(err)}}
+try{await post('/edit',{key:current,fields:[el('state').selectedIndex,...['owner','due','note','bulletin','temporary','evidence','fpSource','fpReason'].map(id=>el('state').selectedIndex!==6&&id.startsWith('fp')?'':el(id).value)]});el('modal').close();await load(false)}catch(err){alert(err)}}
 el('openImport').onclick=()=>{
  const panel=el('imports')
  panel.hidden=!panel.hidden

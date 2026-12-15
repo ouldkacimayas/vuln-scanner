@@ -48,3 +48,16 @@ class Tests(unittest.TestCase):
             {'port':1,'product':'Samba smbd','cves':[{'id':'A','recommendation':'Avis'}]}]}]}
         row=next(iter(normalize(data)['rows'].values()))
         self.assertEqual(row[7:],['Avis','Samba smbd'])
+
+    def test_false_positive_needs_source_and_reason(self):
+        db=init(':memory:')
+        self.addCleanup(db.close)
+        for extra in [[],['','motif'],['avis',' ']]:
+            with self.assertRaises(ValueError):
+                save(db,'/edit',dict(key='a',fields=[6,'','','','','','']+extra))
+        fields=[6,'','','','','','','avis','motif']
+        save(db,'/edit',dict(key='a',fields=fields))
+        self.assertEqual(json.loads(db.execute('select fields from changes').fetchone()[0]),fields)
+        fields[0]=4
+        with self.assertRaises(ValueError):
+            save(db,'/edit',dict(key='a',fields=fields))

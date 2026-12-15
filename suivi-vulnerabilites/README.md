@@ -19,3 +19,16 @@ Dans **Constats → Gérer**, la fiche reprend le texte fourni par le rapport ou
 **Ajouter au plan d’action** conserve les notes existantes. Renseigner la référence retenue et, le cas échéant, la mesure temporaire. Pour passer à **Correction validée**, indiquer la référence d’une preuve contrôlée par le responsable. L’outil vérifie la présence de texte, pas le contenu du justificatif. Les actions sont partagées entre les audits pour une même clé. Ne pas saisir de secrets.
 
 Test des correspondances avec Node.js via `node test_remediation.js`.
+
+## Faux positifs et performance
+
+Dans **Constats → Gérer → Faux positif**, saisir une source et un motif. Les anciennes fiches incomplètes apparaissent dans le compteur « à documenter ». Le changement de statut conserve la décision dans l’historique. Cette décision opérationnelle est distincte du verdict de la revue documentaire par audit.
+
+**Performance** décrit les statuts actuels des clés de l’audit sélectionné, même si les actions ont évolué depuis. Les clés communes sont suivies sur tout l’historique disponible. Utiliser des bases séparées pour les essais et la production afin de ne pas mélanger les premières observations.
+
+- MTTR en jours de 24 h, de la première observation conservée au début de la dernière séquence continue de validation des dossiers actuellement corrigés. Une modification de note ne déplace pas cette date. Après réouverture, la durée inclut les épisodes antérieurs.
+- Respect des échéances parmi les corrections validées ayant une date limite lors de la validation, jour limite inclus dans le fuseau du navigateur. Les retards ouverts sont comptés séparément. Aucun engagement contractuel n’est déduit.
+- Âge moyen et maximum des dossiers ouverts depuis la première observation. Dates de départ absentes ou futures exclues. N/D indique un dénominateur nul.
+- Réouverture si un statut ouvert a suivi une validation au moins une fois. Chaque clé compte une seule fois. La disparition d’un constat ne modifie aucun statut.
+
+Tests complémentaires avec `node test_performance.js`.

@@ -32,3 +32,9 @@ body{font-size:11px}h1{font-size:23px;margin:6px 0}h2{font-size:15px}
 #advice{overflow-wrap:anywhere}
 #advice a{color:var(--accent);font-weight:600}
 #advice button{margin-top:12px}
+#performance{margin-top:16px}
+#performance .line{grid-template-columns:minmax(125px,35%) 1fr 40px}
+#performance h2{margin:18px 0}
+#performance article strong{font-size:23px}
+#fpBox{border:1px solid var(--line);border-radius:8px;margin:12px 0}
+@media print{#performance{display:none!important}}

@@ -32,11 +32,13 @@ def save(db, route, data):
         db.execute('insert or ignore into audits values (?)',(json.dumps(audit,sort_keys=True),))
     elif route == '/edit':
         fields = data['fields']
-        if not isinstance(fields, list) or len(fields) not in (4, 7):
+        if not isinstance(fields, list) or len(fields) not in (4, 7, 9):
             raise ValueError()
         if fields[0] not in range(7) or not all(isinstance(v, str) for v in fields[1:]):
             raise ValueError()
-        if fields[0] == 4 and not fields[-1].strip():
+        if fields[0] == 6 and (len(fields) != 9 or not all(v.strip() for v in fields[7:9])):
+            raise ValueError("Source et justification requises")
+        if fields[0] == 4 and not fields[6 if len(fields) >= 7 else 3].strip():
             raise ValueError("Justificatif manquant")
         db.execute('insert into changes values (?,?,datetime("now"))',(data['key'],json.dumps(data['fields'])))
     else:
@@ -53,7 +55,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         if self.path=='/':
-            self.send((ROOT/'index.html').read_text().replace('/*STYLE*/',(ROOT/'style.css').read_text()).replace('/*HISTORY*/',(ROOT/'history.js').read_text()).replace('/*QUALITY*/',(ROOT/'validation_dashboard.js').read_text()).replace('/*ADVICE*/',(ROOT/'remediation.js').read_text()).replace('TOKEN_HERE',TOKEN),'text/html')
+            self.send((ROOT/'index.html').read_text().replace('/*STYLE*/',(ROOT/'style.css').read_text()).replace('/*HISTORY*/',(ROOT/'history.js').read_text()).replace('/*QUALITY*/',(ROOT/'validation_dashboard.js').read_text()).replace('/*ADVICE*/',(ROOT/'remediation.js').read_text()).replace('/*METRICS*/',(ROOT/'performance.js').read_text()).replace('TOKEN_HERE',TOKEN),'text/html')
         elif self.path=='/example':
             self.send(json.dumps(normalize(json.loads((ROOT.parent/'samples'/'scan_exploits_exemple.json').read_text()))))
         elif self.path=='/data':
