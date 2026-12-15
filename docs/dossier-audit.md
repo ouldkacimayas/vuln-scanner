@@ -1,10 +1,10 @@
 # Dossier d’audit du laboratoire
 
-**État du dossier** — Les résultats ci-dessous proviennent du rapport fourni. Les essais de restitution ont été réalisés hors ligne. L’autorisation et l’isolement effectif du réseau restent à établir par le binôme avant toute nouvelle collecte.
+**État du dossier** — Les résultats ci-dessous proviennent du rapport fourni. Les essais de restitution ont été réalisés hors ligne. Le binôme confirme avoir réalisé les essais dans un laboratoire VirtualBox sur un réseau isolé. Le mode réseau exact et les systèmes d’exploitation des deux machines restent à documenter.
 
 ## 1. Périmètre et responsabilité
 
-Le [rapport source](../samples/scan_exploits_exemple.json) est daté du 14 décembre 2026 à 14 h 51 min 47 s UTC. Il déclare deux cibles dans `scan_info.targets` et comporte deux hôtes. Le périmètre documentaire se limite aux deux équipements de cet exemple. La présence d’adresses privées ne prouve ni le contrôle des machines ni leur isolement.
+Le [rapport source](../samples/scan_exploits_exemple.json) est daté du 14 décembre 2026 à 14 h 51 min 47 s UTC. Il déclare deux cibles dans `scan_info.targets` et comporte deux hôtes. Le périmètre documentaire se limite aux deux équipements de cet exemple.
 
 Pour les essais du projet, exclure tout autre équipement, notamment les réseaux de production, du campus et de tiers. Suspendre les essais en cas de doute sur le périmètre. Conserver les preuves originales en accès restreint et présenter des copies expurgées en soutenance.
 
@@ -12,7 +12,8 @@ Pour les essais du projet, exclure tout autre équipement, notamment les réseau
 |---|---|---|
 | Accord du responsable | Responsable, opérateurs, opérations permises, période, contact d’arrêt | À fournir |
 | Inventaire du laboratoire | Correspondance des deux équipements avec les actifs autorisés, OS et versions de référence | À confirmer |
-| Schéma réseau et capture datée | Plateforme réellement utilisée, rattachement des machines au réseau de test, séparation de la production | À fournir |
+| Environnement de test | VirtualBox et réseau de laboratoire isolé | Confirmés par le binôme |
+| Illustration du réseau | Mode réseau VirtualBox et rattachement des deux machines | Capture datée à joindre pour illustrer la configuration |
 | Résultats | Date, nombre d’hôtes, services et constats, empreinte du fichier | Disponibles ci-dessous |
 
 L’[article 323-1 du Code pénal](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000047052655) vise l’accès ou le maintien frauduleux dans un système informatique. La fiche de périmètre sert à matérialiser l’accord du responsable du laboratoire.

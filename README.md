@@ -16,6 +16,8 @@ Projet réalisé en binôme dans le cadre du Master 2 Cybersécurité
 > machines et réseaux dont vous avez le contrôle (environnement de test isolé).
 > Limiter les essais au périmètre explicitement autorisé par le responsable du laboratoire.
 
+**Laboratoire de test** — Le binôme a utilisé VirtualBox et isolé le réseau de test. Le rapport d’exemple porte sur deux machines du laboratoire.
+
 [Architecture, périmètre, critères de priorité et preuves de validation](docs/dossier-audit.md)
  · [Tableau de bord et suivi des corrections](suivi-vulnerabilites/README.md)
 
