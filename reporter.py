@@ -2,7 +2,7 @@ import json
 from collections import Counter
 
 from jinja2 import Environment, FileSystemLoader
-from weasyprint import HTML
+
 
 INPUT = "reports/scan_exploits.json"
 HTML_OUTPUT = "reports/report.html"
@@ -22,6 +22,8 @@ def to_chart(breakdown):
 
 
 def build_summary(data):
+    distinct = set()
+    referenced = set()
     n_services = 0
     n_cves = 0
     sev_counts = Counter()
@@ -34,8 +36,12 @@ def build_summary(data):
             n_services += 1
             for cve in svc["cves"]:
                 n_cves += 1
+                if cve.get("id"):
+                    distinct.add(cve["id"])
+                    if cve.get("exploits"):
+                        referenced.add(cve["id"])
                 sev_counts[cve.get("severity") or "Inconnu"] += 1
-                prio_counts[cve.get("priority") or "Faible"] += 1
+                prio_counts[cve.get("priority") if cve.get("priority") in PRIORITY_ORDER else "À qualifier"] += 1
                 if cve.get("kev"):
                     kev_count += 1
                 if cve.get("exploits"):
@@ -49,12 +55,16 @@ def build_summary(data):
         if sev not in SEVERITY_ORDER:
             sev_breakdown.append((sev, c))
 
-    prio_breakdown = [(p, prio_counts[p]) for p in PRIORITY_ORDER if prio_counts.get(p)]
+    prio_breakdown = [(p, prio_counts[p]) for p in PRIORITY_ORDER + ["À qualifier"] if prio_counts.get(p)]
 
     return {
         "hosts": len(data["hosts"]),
         "services": n_services,
         "cves": n_cves,
+        "distinct": len(distinct),
+        "referenced": len(referenced),
+        "urgent": prio_counts["Urgent"],
+        "unknown": prio_counts["À qualifier"],
         "prio_chart": to_chart(prio_breakdown),
         "sev_chart": to_chart(sev_breakdown),
         "kev_count": kev_count,
@@ -63,12 +73,14 @@ def build_summary(data):
 
 
 def main():
+    from weasyprint import HTML
+
     with open(INPUT, encoding="utf-8") as f:
         data = json.load(f)
 
     summary = build_summary(data)
 
-    env = Environment(loader=FileSystemLoader(TEMPLATE_DIR))
+    env = Environment(loader=FileSystemLoader(TEMPLATE_DIR), autoescape=True)
     template = env.get_template(TEMPLATE_NAME)
     html_content = template.render(
         scan=data["scan_info"],
