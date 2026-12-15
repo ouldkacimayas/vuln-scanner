@@ -83,26 +83,29 @@
   <p class="meta">Cibles : {{ scan.targets | join(", ") }}</p>
   <p class="meta">Options nmap : {{ scan.scan_options }} — nmap {{ scan.nmap_version }}</p>
 
-  <h2>Résumé</h2>
+  <h2>Synthèse décisionnelle</h2>
   <table class="summary-table">
-    <tr><td>Hôtes analysés</td><td>{{ summary.hosts }}</td></tr>
-    <tr><td>Services détectés</td><td>{{ summary.services }}</td></tr>
-    <tr><td>Vulnérabilités (CVE) trouvées</td><td>{{ summary.cves }}</td></tr>
+    <tr><td>Hôtes / services recensés</td><td>{{ summary.hosts }} / {{ summary.services }}</td></tr>
+    <tr><td>Occurrences signalées</td><td>{{ summary.cves }}</td></tr>
+    <tr><td>CVE distinctes identifiées</td><td>{{ summary.distinct }}</td></tr>
+    <tr><td>Occurrences urgentes</td><td>{{ summary.urgent }}</td></tr>
   </table>
-
+  {% if not summary.cves %}
+  <p>Aucun constat remonté. Vérifier la couverture et la disponibilité des sources avant de conclure.</p>
+  {% else %}
+  <p><strong>Décision proposée.</strong>
+    {% if summary.urgent %}Confier en premier les {{ summary.urgent }} occurrences urgentes aux responsables des équipements concernés.
+    {% else %}Examiner les priorités les plus élevées avec les responsables des équipements.{% endif %}
+    Confirmer les versions installées, convenir d’une échéance et conserver une preuve avant clôture.</p>
+  {% endif %}
+  {% if summary.unknown %}<p>{{ summary.unknown }} occurrence(s) sans priorité reconnue à qualifier.</p>{% endif %}
   {% if summary.kev_count %}
-  <p class="kev-note">
-    ⚠ {{ summary.kev_count }} vulnérabilité(s) sont <strong>activement exploitées</strong>
-    (catalogue CISA KEV) et doivent être corrigées en priorité.
-  </p>
+  <p class="kev-note">{{ summary.kev_count }} occurrence(s) associée(s) au catalogue CISA KEV.
+    L’exploitation signalée ailleurs ne démontre aucune compromission locale.</p>
   {% endif %}
-
-  {% if summary.exploit_count %}
-  <p class="exploit-note">
-    💥 {{ summary.exploit_count }} vulnérabilité(s) disposent d'un <strong>exploit public</strong>
-    référencé sur Exploit-DB.
-  </p>
-  {% endif %}
+  <p class="exploit-note">Références publiques dans le rapport : {{ summary.referenced }} CVE distinctes
+    sur {{ summary.exploit_count }} occurrence(s). Couverture non exhaustive.
+    Une référence absente ne permet pas de conclure à l’absence de risque.</p>
 
   {% if summary.prio_chart %}
   <h3>Répartition par priorité</h3>
@@ -151,14 +154,14 @@
         {% for cve in svc.cves %}
         <tr>
           <td>
-            {% set pclass = {'Urgent':'urgent','Élevée':'elevee','Moyenne':'moyenne','Faible':'faible'}[cve.priority or 'Faible'] %}
-            <span class="badge prio-{{ pclass }}">{{ cve.priority or "Faible" }}</span>
-            {% if cve.kev %}<br><span class="badge kev">EXPLOITÉ</span>{% endif %}
+            {% set pclass = {'Urgent':'urgent','Élevée':'elevee','Moyenne':'moyenne','Faible':'faible'}[cve.priority or 'À qualifier'] %}
+            <span class="badge prio-{{ pclass }}">{{ cve.priority or "À qualifier" }}</span>
+            {% if cve.kev %}<br><span class="badge kev">CISA KEV</span>{% endif %}
             {% if cve.exploits %}<br><span class="badge exploit">EXPLOIT DISPO</span>{% endif %}
           </td>
           <td class="cve-id"><a href="{{ cve.reference }}">{{ cve.id }}</a></td>
           <td class="score">{{ cve.cvss_score if cve.cvss_score is not none else "-" }}</td>
-          <td class="epss">{{ ((cve.epss or 0) * 100) | round(1) }}%</td>
+          <td class="epss">{% if cve.epss is number %}{{ (cve.epss * 100) | round(1) }}%{% else %}N/D{% endif %}</td>
           <td class="desc">
             {{ cve.description }}
             {% if cve.exploits %}
@@ -180,7 +183,7 @@
   {% endfor %}
 
   <p class="footer">
-    Rapport généré automatiquement — environnement de test isolé.
+    Rapport généré automatiquement — périmètre et autorisation à vérifier dans le dossier d’audit.
     Priorité = croisement CVSS (gravité), EPSS (probabilité d'exploitation) et CISA KEV (exploitation avérée).
     Les exploits publics proviennent d'Exploit-DB (searchsploit) et sont fournis à titre indicatif, de façon non exhaustive.
   </p>
