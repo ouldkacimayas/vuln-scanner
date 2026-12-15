@@ -99,3 +99,5 @@ python3 -m unittest discover -s tests -p 'test_diff.py' -v
 | PDF | Génération d’un fichier PDF, puis contrôle visuel des sauts de page, tableaux et accents | Contrôle visuel à consigner séparément |
 
 Les tests de restitution ne mesurent pas la précision des associations. Pour l’évaluer, rapprocher une sélection documentée de constats des versions effectivement installées et des bulletins éditeurs. Consigner séparément les cas confirmés, rejetés et indéterminés. Aucune mesure de précision ou de rappel n’est revendiquée sans référence indépendante.
+
+[Protocole de validation et interprétation des indicateurs](protocole-validation.md)

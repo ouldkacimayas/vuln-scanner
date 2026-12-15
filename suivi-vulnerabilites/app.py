@@ -1,6 +1,7 @@
 import json, sqlite3, webbrowser, threading, secrets
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
+from validation import identity, review
 
 ROOT = Path(__file__).parent
 TOKEN = secrets.token_hex(20)
@@ -45,11 +46,13 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         if self.path=='/':
-            self.send((ROOT/'index.html').read_text().replace('/*STYLE*/',(ROOT/'style.css').read_text()).replace('/*HISTORY*/',(ROOT/'history.js').read_text()).replace('TOKEN_HERE',TOKEN),'text/html')
+            self.send((ROOT/'index.html').read_text().replace('/*STYLE*/',(ROOT/'style.css').read_text()).replace('/*HISTORY*/',(ROOT/'history.js').read_text()).replace('/*QUALITY*/',(ROOT/'validation_dashboard.js').read_text()).replace('TOKEN_HERE',TOKEN),'text/html')
         elif self.path=='/example':
             self.send(json.dumps(normalize(json.loads((ROOT.parent/'samples'/'scan_exploits_exemple.json').read_text()))))
         elif self.path=='/data':
             audits=[json.loads(a) for a, in db.execute('select body from audits')]
+            for audit in audits:
+                audit["uid"]=identity(audit)
             changes={}
             for key,fields,date in db.execute('select * from changes order by rowid'):
                 changes.setdefault(key,[]).append([date,json.loads(fields)])
@@ -64,15 +67,21 @@ class Handler(BaseHTTPRequestHandler):
             n=int(self.headers['Content-Length'])
             if not 0<n<=25000000:
                 raise ValueError()
+            data=json.loads(self.rfile.read(n))
+            result={}
             with db:
-                save(db,self.path,json.loads(self.rfile.read(n)))
-            self.send('{}')
+                if self.path=='/quality':
+                    result=review(db,data)
+                else:
+                    save(db,self.path,data)
+            self.send(json.dumps(result))
         except (ValueError,TypeError,KeyError,AttributeError,RecursionError):
             self.send_error(400)
 
 def init(path):
     conn=sqlite3.connect(path)
     conn.executescript('''create table if not exists audits(body text unique);
+    create table if not exists annotations(uid text,k text,verdict text,source text,reason text,stamp text);
     create table if not exists changes(k text,fields text,stamp text);''')
     return conn
 

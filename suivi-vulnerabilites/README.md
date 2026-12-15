@@ -9,3 +9,6 @@ Sans rapport ni base, l’exemple du 14 décembre 2026 est chargé. Son étiquet
 Ouvrir Voir la démo, puis Historique. Les six audits simulés utilisent des sous-ensembles de l’exemple. Ils restent en mémoire, en lecture seule. La comparaison initiale porte sur six observations hebdomadaires. Cliquer sur un groupe pour voir ses lignes, sur une légende pour masquer une courbe et sur une ligne de dates pour comparer avec l’audit précédent. L’axe horizontal espace les audits uniformément. La synthèse PDF passe par Imprimer puis Enregistrer au format PDF. Elle inclut les indicateurs de l’audit choisi et la série complète.
 Les statuts actuels sont communs aux audits pour une même IP, un même port, protocole et identifiant CVE. Les volumes historiques décrivent les observations, pas les corrections. Vérifier la stabilité du périmètre et les réattributions IP. Stockage local non chiffré, usage individuel et fichiers de confiance.
 Tests facultatifs : python3 -m unittest et node test_history.js.
+
+## Validation et qualité
+Voir le [protocole de revue documentaire](../docs/protocole-validation.md). Les annotations restent locales. Le CSV exporté contient des informations potentiellement sensibles.

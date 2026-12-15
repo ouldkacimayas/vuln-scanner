@@ -28,7 +28,7 @@ em{display:inline-block;font:600 12px system-ui;padding:5px 10px;border-radius:2
 @media(max-width:760px){thead{display:none}tr{display:grid;grid-template-columns:1fr 1fr;padding:12px;border-bottom:1px solid var(--line)}td{border:none;padding:5px}td:last-child{grid-column:2;grid-row:3}td button{width:100%}}
 @media print{aside,nav,#board,.upload{display:none!important}body,body.dark{padding:0;background:white;color:#112;--paper:white;--line:#ddd;--accent:#08786e;color-scheme:light;print-color-adjust:exact}#charts{display:grid!important;grid-template-columns:1fr 1fr}#charts button{display:grid}#plan,#tablebox{display:block!important;overflow:visible!important}thead{display:table-header-group}tr{display:table-row}td{font-size:9px}article{min-width:100px}#timeline{display:none}}
 </style>
-<style>/*STYLE*/</style><dialog id="delta"><button onclick="this.parentNode.close()">Fermer</button><div id="deltaRows"></div></dialog><aside><strong>Suivi des vulnérabilités</strong><button>◫　Vue d’ensemble</button><button>☷　Constats</button><button>▥　Remédiations</button><button>↗　Historique</button><button onclick="document.body.classList.toggle('dark');localStorage.dark=document.body.classList.contains('dark')">◐　Changer de thème</button></aside>
+<style>/*STYLE*/</style><dialog id="delta"><button onclick="this.parentNode.close()">Fermer</button><div id="deltaRows"></div></dialog><aside><strong>Suivi des vulnérabilités</strong><button>◫　Vue d’ensemble</button><button>☷　Constats</button><button>▥　Remédiations</button><button>↗　Historique</button><button>✓　Validation et qualité</button><button onclick="document.body.classList.toggle('dark');localStorage.dark=document.body.classList.contains('dark')">◐　Changer de thème</button></aside>
 <header><div><small>AUDIT SSI　 /　 PILOTAGE</small><h1>Suivi des vulnérabilités</h1></div><nav><button onclick="muted.clear();draw();print()">Synthèse PDF</button><button class="primary" type="button" id="openImport">+ Importer un JSON</button></nav></header>
 <section id="imports" class="panel" hidden>
 <label>Choisir un fichier JSON <input type="file" id="file" accept=".json,application/json" style="max-width:100%"></label>
@@ -41,6 +41,13 @@ em{display:inline-block;font:600 12px system-ui;padding:5px 10px;border-radius:2
 <div id="charts"></div><div id="timeline" class="panel"></div><div id="plan"><h2>Plan d’action</h2><nav><input id="query" placeholder="CVE, IP, responsable…" type=search><select id="status"></select><select id="priority"></select></nav><p id="count"></p>
 <div id="board"></div><div id="tablebox" style="overflow:auto"><table><thead><tr><th>CVE</th><th>Équipement</th><th>Priorité</th><th>Statut actuel</th><th>Responsable / action</th><th>Échéance</th><th></th></tr></thead><tbody id="list"></tbody></table></div></div>
 <dialog id="modal"><form id="form"><h2 id="title"></h2><p id="details"></p><label>Statut<select id="state"></select></label><label>Responsable<input id="owner"></label><label>Échéance<input type=date id="due"></label><label>Action ou justificatif<textarea id="note" rows=3></textarea></label><button class="primary">Enregistrer</button> <button type=button onclick="modal.close()">Annuler</button><p id="history"></p></form></dialog>
+<div id="quality" class="panel" hidden></div>
+<dialog id="annotation"><form id="annotate"><h2 id="caseName"></h2>
+<label>Verdict<select id="verdict"><option>Confirmé</option><option>Faux positif</option><option>Indéterminé</option></select></label>
+<label>Source ou pièce manquante<input required maxlength="1500" id="proof"></label>
+<label>Justification<textarea required maxlength="1500" id="reason"></textarea></label>
+<p id="errorQuality" role="alert"></p><button class="primary">Enregistrer</button>
+<button type="button" onclick="el('annotation').close()">Annuler</button></form></dialog>
 <script>
 const el=id=>document.getElementById(id), states=['À analyser','Planifiée','En cours','À vérifier','Correction validée','Risque accepté','Faux positif'], priorities=['Urgent','Élevée','Moyenne','Faible','Inconnue']
 let audits,changes,current
@@ -48,6 +55,7 @@ function options(id,values){el(id).replaceChildren(...values.map((v,i)=>new Opti
 options('status',['Tous les statuts',...states]);options('state',states);options('priority',['Toutes les priorités',...priorities])
 async function post(route,data){
  const r=await fetch(route,{method:'POST',headers:{'X-Token':'TOKEN_HERE'},body:JSON.stringify(data)})
+ if(r.ok)return r.json()
  if(!r.ok)throw Error('Échec de l’enregistrement. Vérifier le format du fichier et sa taille (25 Mo maximum).')
 }
 async function load(reset=true){
@@ -57,15 +65,17 @@ async function load(reset=true){
 }
 function fields(k){return changes[k]?.at(-1)[1]||[0,'','','']}
 let page=0
-const menu=[...document.querySelectorAll('aside button')].slice(0,4)
+const menu=[...document.querySelectorAll('aside button')].slice(0,5)
 if(localStorage.dark==='true')document.body.classList.add('dark')
 function view(i){
  page=i
  menu.forEach((b,j)=>b.classList.toggle('active',i===j))
- document.querySelector('h1').textContent=['Vue d’ensemble','Registre des constats','Suivi des remédiations','Historique des audits'][i]
+ document.querySelector('h1').textContent=['Vue d’ensemble','Registre des constats','Suivi des remédiations','Historique des audits','Validation et qualité'][i]
  el('charts').hidden=i!==0
  el('timeline').hidden=i!==3&&i!==0
- el('plan').hidden=i===3
+ el('plan').hidden=i>=3
+ el('quality').hidden=i!==4
+ if(i===4)refreshQuality()
  el('board').hidden=i!==2
  el('tablebox').hidden=i===2
  window.scrollTo(0,0)
@@ -94,8 +104,10 @@ function graphs(keys,a){
  chart('Avancement des actions',states.slice(0,4),states.map((_,i)=>keys.filter(k=>fields(k)[0]===i).length),'status',['#748cb3','#866bd4','#208cbc','#129e88'])
 }
  /*HISTORY*/
+ /*QUALITY*/
 function datestr(d){return isNaN(Date.parse(d))?d:new Date(d).toLocaleString('fr-FR',{dateStyle:'medium',timeStyle:'short'})}
 function draw(){
+ if(page===4)refreshQuality()
  const a=audits[el('audit').selectedIndex],prev=audits[el('base').selectedIndex-1],keys=Object.keys(a.rows)
  let info=(el('exampleBtn').dataset.demo?'Simulation · ':a.date==='2026-12-14T14:51:47Z'?'Exemple · ':'')+'Audit du '+datestr(a.date)+' · '+a.hosts+' équipement(s)'
  if(prev)info+=' · Par rapport au '+datestr(prev.date)+' : '+keys.filter(k=>!prev.rows[k]).length+' nouveaux, '+keys.filter(k=>prev.rows[k]).length+' communs, '+Object.keys(prev.rows).filter(k=>!a.rows[k]).length+' non observés (correction à confirmer).'

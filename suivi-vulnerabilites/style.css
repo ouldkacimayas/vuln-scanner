@@ -23,3 +23,8 @@ article{padding:8px;min-width:80px}article strong{font-size:22px}
 body{font-size:11px}h1{font-size:23px;margin:6px 0}h2{font-size:15px}
 .summary{padding:8px}.summary h2{font-size:18px}
 }
+#quality{margin-top:18px}#quality h2{margin:12px 0}#quality strong{font-size:21px}
+#quality .line{grid-template-columns:125px 1fr 30px}
+#quality td:first-child{white-space:normal}
+#quality td{max-width:320px}
+@media print{#quality{display:none!important}}
