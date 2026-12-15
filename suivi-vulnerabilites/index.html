@@ -1,0 +1,169 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Suivi des vulnérabilités</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1220px;padding:4%;background:#f3f6f9;color:#152842;font:15px system-ui}header,section,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between}small{color:#08796d;letter-spacing:2px;font-weight:bold}h1{margin:8px 0 20px;letter-spacing:-1px}article,table,dialog{background:white;border:1px solid #dae2eb;border-radius:14px}article{padding:18px;flex:1;min-width:140px}strong{display:block;font-size:30px}button,input,select,textarea,.upload{font:inherit;padding:10px;border:1px solid #ccd7e4;background:white;border-radius:8px;color:inherit}button,.upload{cursor:pointer}button:hover,tr:hover{background:#edf6f6}.upload,button.primary{background:#086f66;color:white}table{width:100%;border-spacing:0;margin-top:16px;font-size:14px}td,th{text-align:left;padding:11px;border-bottom:1px solid #edf1f6}th{color:#516780}dialog{width:min(460px,95vw);padding:24px;color:inherit}dialog::backdrop{background:#12273d88}form label,form input,textarea,form select{display:block;width:100%;margin:7px 0}p{line-height:1.6}progress{accent-color:#078577;width:100%}#history{white-space:pre-line;font-size:13px}b{color:#096d65}.late{color:#b33124}
+@media print{body{padding:0;background:white}nav,button,.upload,td:last-child,th:last-child{display:none}td,th{padding:5px;font-size:10px}tr{break-inside:avoid}}
+</style>
+<style>
+body{--paper:#fff;--line:#dfe6ef;--accent:#08786e;max-width:none;padding:30px 3vw 60px 248px;font:14px system-ui;background:#f3f6fa}
+body.dark{background:#0d1626;color:#edf5ff;--paper:#162338;--line:#314059;--accent:#4cd7ba;color-scheme:dark}
+aside{position:fixed;inset:0 auto 0 0;background:#101e34;color:white;width:216px;padding:32px 16px}
+aside strong{font-size:21px;padding:0 10px 38px;letter-spacing:-.6px}
+aside button{display:block;width:100%;text-align:left;background:none;color:#b8c8de;border:0;margin:6px 0;padding:13px}
+aside button.active,aside button:hover{background:#213957;color:#7aebcf}
+aside button:last-child{margin-top:42px}
+h1{font-size:30px}h2{font-size:19px}small,th{color:var(--accent)}
+article,table,dialog,select,input,textarea,button:not(aside button),.panel{background:var(--paper);border-color:var(--line)}
+button.primary{background:#08786e}section{align-items:stretch}article{display:flex;flex-direction:column-reverse;align-items:start;justify-content:space-between;gap:12px}
+td{border-color:var(--line);overflow-wrap:anywhere}td:first-child{white-space:nowrap;font-weight:600}
+tr:hover,button:not(aside button):hover{background:#829abb20}
+.panel{padding:18px;border:1px solid var(--line);border-radius:14px;min-width:0}
+#charts{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:18px}
+.panel h2{margin:0 0 16px}.line{display:grid;grid-template-columns:100px 1fr 40px;align-items:center;width:100%;gap:8px;text-align:left;border:none;padding:9px 0}
+i{display:block;height:9px;background:#8192a720;border-radius:10px}i span{display:block;height:100%;border-radius:10px}
+em{display:inline-block;font:600 12px system-ui;padding:5px 10px;border-radius:20px;white-space:nowrap}
+#board{display:flex;gap:12px;overflow:auto;max-height:70vh}#board article{display:block;min-width:215px;padding:10px}#board button{width:100%;margin-top:8px;text-align:left;line-height:1.6}
+#details{line-height:1.8;white-space:pre-line}#timeline{margin-top:18px}#timeline svg{width:100%;height:160px}#history{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+@media(max-width:1050px){aside{position:static;width:auto;display:flex;align-items:center;overflow:auto;padding:6px;border-radius:12px;margin-bottom:20px}aside strong{display:none}aside button,aside button:last-child{margin:0;white-space:nowrap;width:auto}body{padding:16px}#charts{grid-template-columns:1fr}}
+@media(max-width:760px){thead{display:none}tr{display:grid;grid-template-columns:1fr 1fr;padding:12px;border-bottom:1px solid var(--line)}td{border:none;padding:5px}td:last-child{grid-column:2;grid-row:3}td button{width:100%}}
+@media print{aside,nav,#board,.upload{display:none!important}body,body.dark{padding:0;background:white;color:#112;--paper:white;--line:#ddd;--accent:#08786e;color-scheme:light;print-color-adjust:exact}#charts{display:grid!important;grid-template-columns:1fr 1fr}#charts button{display:grid}#plan,#tablebox{display:block!important;overflow:visible!important}thead{display:table-header-group}tr{display:table-row}td{font-size:9px}article{min-width:100px}#timeline{display:none}}
+</style>
+<style>/*STYLE*/</style><dialog id="delta"><button onclick="this.parentNode.close()">Fermer</button><div id="deltaRows"></div></dialog><aside><strong>Suivi des vulnérabilités</strong><button>◫　Vue d’ensemble</button><button>☷　Constats</button><button>▥　Remédiations</button><button>↗　Historique</button><button onclick="document.body.classList.toggle('dark');localStorage.dark=document.body.classList.contains('dark')">◐　Changer de thème</button></aside>
+<header><div><small>AUDIT SSI　 /　 PILOTAGE</small><h1>Suivi des vulnérabilités</h1></div><nav><button onclick="muted.clear();draw();print()">Synthèse PDF</button><button class="primary" type="button" id="openImport">+ Importer un JSON</button></nav></header>
+<section id="imports" class="panel" hidden>
+<label>Choisir un fichier JSON <input type="file" id="file" accept=".json,application/json" style="max-width:100%"></label>
+<details><summary>Coller le contenu JSON</summary><textarea id="pasteJSON"></textarea><button id="submitJSON">Valider</button></details>
+</section>
+<nav style="margin:12px 0"><button id="exampleBtn">Voir la démo · 6 semaines</button><span id="feedback" role="status"></span></nav>
+<nav>Audit <select id="audit"></select> Comparer à <select id="base"></select></nav>
+<p id="diff"></p><section id="metrics"></section>
+<p id="rate"></p><progress id="bar" max="100"></progress>
+<div id="charts"></div><div id="timeline" class="panel"></div><div id="plan"><h2>Plan d’action</h2><nav><input id="query" placeholder="CVE, IP, responsable…" type=search><select id="status"></select><select id="priority"></select></nav><p id="count"></p>
+<div id="board"></div><div id="tablebox" style="overflow:auto"><table><thead><tr><th>CVE</th><th>Équipement</th><th>Priorité</th><th>Statut actuel</th><th>Responsable / action</th><th>Échéance</th><th></th></tr></thead><tbody id="list"></tbody></table></div></div>
+<dialog id="modal"><form id="form"><h2 id="title"></h2><p id="details"></p><label>Statut<select id="state"></select></label><label>Responsable<input id="owner"></label><label>Échéance<input type=date id="due"></label><label>Action ou justificatif<textarea id="note" rows=3></textarea></label><button class="primary">Enregistrer</button> <button type=button onclick="modal.close()">Annuler</button><p id="history"></p></form></dialog>
+<script>
+const el=id=>document.getElementById(id), states=['À analyser','Planifiée','En cours','À vérifier','Correction validée','Risque accepté','Faux positif'], priorities=['Urgent','Élevée','Moyenne','Faible','Inconnue']
+let audits,changes,current
+function options(id,values){el(id).replaceChildren(...values.map((v,i)=>new Option(v,i)))}
+options('status',['Tous les statuts',...states]);options('state',states);options('priority',['Toutes les priorités',...priorities])
+async function post(route,data){
+ const r=await fetch(route,{method:'POST',headers:{'X-Token':'TOKEN_HERE'},body:JSON.stringify(data)})
+ if(!r.ok)throw Error('Échec de l’enregistrement. Vérifier le format du fichier et sa taille (25 Mo maximum).')
+}
+async function load(reset=true){
+ ;[audits,changes]=await (await fetch('/data')).json()
+ if(reset){const dates=audits.map(a=>datestr(a.date));options('audit',dates);options('base',['Aucun',...dates]);if(dates.length>1)el('base').selectedIndex=2}
+ draw()
+}
+function fields(k){return changes[k]?.at(-1)[1]||[0,'','','']}
+let page=0
+const menu=[...document.querySelectorAll('aside button')].slice(0,4)
+if(localStorage.dark==='true')document.body.classList.add('dark')
+function view(i){
+ page=i
+ menu.forEach((b,j)=>b.classList.toggle('active',i===j))
+ document.querySelector('h1').textContent=['Vue d’ensemble','Registre des constats','Suivi des remédiations','Historique des audits'][i]
+ el('charts').hidden=i!==0
+ el('timeline').hidden=i!==3&&i!==0
+ el('plan').hidden=i===3
+ el('board').hidden=i!==2
+ el('tablebox').hidden=i===2
+ window.scrollTo(0,0)
+}
+menu.forEach((b,i)=>b.onclick=()=>view(i))
+view(0)
+const colors=['#d9475b','#eb852e','#d7a220','#179b89','#8496ac']
+function node(parent,tag,label){
+ const item=document.createElement(tag);item.textContent=label||'';parent.append(item);return item
+}
+function graphs(keys,a){
+ const box=el('charts');box.replaceChildren()
+ function chart(title,labels,values,filter,palette){
+ const panel=node(box,'div');panel.className='panel';node(panel,'h2',title)
+ labels.forEach((name,i)=>{
+ const b=node(panel,'button');b.className='line'
+ node(b,'span',name)
+ const bar=node(node(b,'i'),'span')
+ bar.style.width=100*values[i]/(keys.length||1)+'%';bar.style.background=palette[i]
+ node(b,'span',String(values[i]))
+ b.onclick=()=>{el('query').value='';el('status').selectedIndex=el('priority').selectedIndex=0;el(filter).selectedIndex=i+1;view(1);draw();el('plan').scrollIntoView()}
+ })
+ }
+ const counts=priorities.map(p=>keys.filter(k=>a.rows[k][4]===p).length)
+ chart('Constats par priorité',priorities.slice(0,counts[4]?5:4),counts,'priority',colors)
+ chart('Avancement des actions',states.slice(0,4),states.map((_,i)=>keys.filter(k=>fields(k)[0]===i).length),'status',['#748cb3','#866bd4','#208cbc','#129e88'])
+}
+ /*HISTORY*/
+function datestr(d){return isNaN(Date.parse(d))?d:new Date(d).toLocaleString('fr-FR',{dateStyle:'medium',timeStyle:'short'})}
+function draw(){
+ const a=audits[el('audit').selectedIndex],prev=audits[el('base').selectedIndex-1],keys=Object.keys(a.rows)
+ let info=(el('exampleBtn').dataset.demo?'Simulation · ':a.date==='2026-12-14T14:51:47Z'?'Exemple · ':'')+'Audit du '+datestr(a.date)+' · '+a.hosts+' équipement(s)'
+ if(prev)info+=' · Par rapport au '+datestr(prev.date)+' : '+keys.filter(k=>!prev.rows[k]).length+' nouveaux, '+keys.filter(k=>prev.rows[k]).length+' communs, '+Object.keys(prev.rows).filter(k=>!a.rows[k]).length+' non observés (correction à confirmer).'
+ el('diff').textContent=info
+ const today=new Date().toLocaleDateString('sv-SE'),late=([s,o,d])=>s<4&&d&&d<today
+ const done=keys.filter(k=>fields(k)[0]===4).length
+ el('metrics').innerHTML=[[new Set(keys.map(k=>a.rows[k][3])).size,'CVE distinctes'],[keys.length,'Constats'],[done,'Corrections validées'],[keys.filter(k=>late(fields(k))).length,'En retard']].map(([n,l])=>'<article>'+l+'<strong>'+n+'</strong></article>').join('')
+ const rate=Math.round(done*100/(keys.length||1))
+ el('rate').textContent=rate+' % des constats ont une correction validée. Les statuts actuels sont partagés entre les audits.'
+ el('bar').value=rate
+ graphs(keys,a);trend(a,prev)
+ el('board').replaceChildren()
+ const columns=states.map(name=>{const col=node(el('board'),'article');node(col,'b',name);return col})
+ const body=el('list');body.replaceChildren()
+ for(const k of keys.sort((x,y)=>priorities.indexOf(a.rows[x][4])-priorities.indexOf(a.rows[y][4]))){
+ const [ip,p,t,id,pr]=a.rows[k],[s,o,d,n]=fields(k)
+ if(el('status').selectedIndex&&s!==el('status').selectedIndex-1||el('priority').selectedIndex&&pr!==priorities[el('priority').selectedIndex-1]||![id,ip,o,n].join(' ').toLowerCase().includes(el('query').value.toLowerCase()))continue
+ const tr=body.insertRow()
+ for(const v of [id,ip+':'+p+'/'+t,pr,states[s],[o,n].filter(Boolean).join(' · ')||'—',d||'—'])tr.insertCell().textContent=v
+ const badge=document.createElement('em');badge.textContent=pr;badge.style.background=colors[priorities.indexOf(pr)]||'#64748b';badge.style.color=['Moyenne','Élevée','Faible'].includes(pr)?'#081524':'white'
+ tr.cells[2].replaceChildren(badge)
+ if(late(fields(k)))tr.lastChild.className='late'
+ const btn=document.createElement('button');btn.textContent='Gérer';tr.insertCell().append(btn)
+ btn.onclick=()=>{if(el('exampleBtn').dataset.demo){alert('Quitte la démo pour modifier les actions.');return}current=k;const [cv,ep,rec]=a.rows[k].slice(5);el('details').textContent='CVSS '+(cv??'—')+'   ·   EPSS '+(typeof ep==='number'?(100*ep).toLocaleString('fr-FR',{maximumFractionDigits:3})+' %':'—')+'\n'+(rec||'Aucune recommandation fournie dans ce rapport.');el('title').textContent=id+' · '+ip+':'+p;el('state').selectedIndex=s;el('owner').value=o;el('due').value=d;el('note').value=n;el('history').textContent=(changes[k]||[]).map(([time,f])=>time+' UTC · '+states[f[0]]+' · '+f.slice(1).join(' ')).join('\n');el('modal').showModal()}
+ const card=node(columns[s],'button',id+' · '+pr);node(card,'div',ip+':'+p);node(card,'div',[o,d].filter(Boolean).join(' · '));card.onclick=btn.onclick
+ }
+ el('count').textContent=body.rows.length+' lignes affichées sur '+keys.length+' · Indicateurs calculés sur tout l’audit'
+}
+for(const id of ['audit','base','status','priority','query'])el(id).oninput=draw
+el('form').onsubmit=async e=>{e.preventDefault();try{await post('/edit',{key:current,fields:[el('state').selectedIndex,...['owner','due','note'].map(id=>el(id).value)]});el('modal').close();await load(false)}catch(err){alert(err)}}
+el('openImport').onclick=()=>{
+ const panel=el('imports')
+ panel.hidden=!panel.hidden
+ if(!panel.hidden)el('file').focus()
+}
+async function ingest(read){
+ const msg=el('feedback')
+ msg.textContent='Lecture en cours…'
+ try{
+ if(el('exampleBtn').dataset.demo){delete el('exampleBtn').dataset.demo;el('exampleBtn').textContent='Voir la démo · 6 semaines';await load()}
+ const obj=JSON.parse(await read())
+ await post('/import',obj)
+ await load()
+ const i=audits.findIndex(a=>a.date===obj.scan_info.date)
+ if(i>=0){el('audit').selectedIndex=i;el('base').selectedIndex=i+1<audits.length?i+2:0}
+ view(3);draw()
+ msg.textContent='Audit chargé · '+audits.length+' audit(s) en mémoire. Les doublons sont ignorés.'
+ }catch(err){msg.textContent='Import impossible. '+err.message}
+}
+el('file').onchange=async e=>{
+ const f=e.target.files[0]
+ if(f)await ingest(()=>f.text())
+ e.target.value=''
+}
+el('submitJSON').onclick=()=>ingest(()=>el('pasteJSON').value)
+el('exampleBtn').onclick=async()=>{
+ if(el('exampleBtn').dataset.demo){
+ delete el('exampleBtn').dataset.demo;await load();el('exampleBtn').textContent='Voir la démo · 6 semaines';el('feedback').textContent='';delete el('exampleBtn').dataset.demo;view(3);return
+ }
+ const baseline=await (await fetch('/example')).json()
+ audits=simulation(baseline);changes={}
+ const labels=audits.map(a=>datestr(a.date))
+ options('audit',labels);options('base',['Aucun',...labels])
+ el('base').selectedIndex=6
+ el('exampleBtn').dataset.demo='1';el('exampleBtn').textContent='Quitter la démo'
+ el('feedback').textContent='Simulation temporaire · Aucune donnée importée'
+ view(3);draw()
+}
+
+load()
+</script></html>
