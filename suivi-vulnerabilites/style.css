@@ -28,3 +28,7 @@ body{font-size:11px}h1{font-size:23px;margin:6px 0}h2{font-size:15px}
 #quality td:first-child{white-space:normal}
 #quality td{max-width:320px}
 @media print{#quality{display:none!important}}
+#modal{width:min(610px,96vw);max-height:90vh;overflow:auto}
+#advice{overflow-wrap:anywhere}
+#advice a{color:var(--accent);font-weight:600}
+#advice button{margin-top:12px}

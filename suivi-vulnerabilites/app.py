@@ -14,7 +14,7 @@ def normalize(data):
                 key = [host['ip'], str(service['port']), service.get('protocol','tcp'), c['id']]
                 if not all(isinstance(x,str) and x for x in key):
                     raise ValueError()
-                rows[json.dumps(key)] = key + [str(c.get('priority') or 'Inconnue'), c.get('cvss_score'), c.get('epss'), c.get('recommendation') or c.get('remediation')]
+                rows[json.dumps(key)] = key + [str(c.get('priority') or 'Inconnue'), c.get('cvss_score'), c.get('epss'), c.get('recommendation') or c.get('remediation'), str(service.get('product') or '')]
     return dict(date=str(data['scan_info']['date']), hosts=len(data['hosts']), rows=rows)
 
 def save(db, route, data):
@@ -31,6 +31,13 @@ def save(db, route, data):
                 break
         db.execute('insert or ignore into audits values (?)',(json.dumps(audit,sort_keys=True),))
     elif route == '/edit':
+        fields = data['fields']
+        if not isinstance(fields, list) or len(fields) not in (4, 7):
+            raise ValueError()
+        if fields[0] not in range(7) or not all(isinstance(v, str) for v in fields[1:]):
+            raise ValueError()
+        if fields[0] == 4 and not fields[-1].strip():
+            raise ValueError("Justificatif manquant")
         db.execute('insert into changes values (?,?,datetime("now"))',(data['key'],json.dumps(data['fields'])))
     else:
         raise ValueError()
@@ -46,7 +53,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         if self.path=='/':
-            self.send((ROOT/'index.html').read_text().replace('/*STYLE*/',(ROOT/'style.css').read_text()).replace('/*HISTORY*/',(ROOT/'history.js').read_text()).replace('/*QUALITY*/',(ROOT/'validation_dashboard.js').read_text()).replace('TOKEN_HERE',TOKEN),'text/html')
+            self.send((ROOT/'index.html').read_text().replace('/*STYLE*/',(ROOT/'style.css').read_text()).replace('/*HISTORY*/',(ROOT/'history.js').read_text()).replace('/*QUALITY*/',(ROOT/'validation_dashboard.js').read_text()).replace('/*ADVICE*/',(ROOT/'remediation.js').read_text()).replace('TOKEN_HERE',TOKEN),'text/html')
         elif self.path=='/example':
             self.send(json.dumps(normalize(json.loads((ROOT.parent/'samples'/'scan_exploits_exemple.json').read_text()))))
         elif self.path=='/data':

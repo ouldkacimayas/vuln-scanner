@@ -32,3 +32,19 @@ class Tests(unittest.TestCase):
     def test_invalid(self):
         with self.assertRaises(KeyError):
             normalize({})
+
+    def test_action_evidence(self):
+        db=init(':memory:')
+        self.addCleanup(db.close)
+        fields=[4,'Equipe','','Action','Avis','Mesure','']
+        with self.assertRaises(ValueError):
+            save(db,'/edit',dict(key='test',fields=fields))
+        fields[-1]='Ticket 42'
+        save(db,'/edit',dict(key='test',fields=fields))
+        self.assertEqual(json.loads(db.execute('select fields from changes').fetchone()[0]),fields)
+
+    def test_product_for_advice(self):
+        data={'scan_info':{'date':'test'},'hosts':[{'ip':'example','services':[
+            {'port':1,'product':'Samba smbd','cves':[{'id':'A','recommendation':'Avis'}]}]}]}
+        row=next(iter(normalize(data)['rows'].values()))
+        self.assertEqual(row[7:],['Avis','Samba smbd'])

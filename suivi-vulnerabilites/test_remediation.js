@@ -1,0 +1,7 @@
+const assert=require('node:assert/strict')
+const advice=require('./remediation.js')
+assert.equal(advice('PostgreSQL DB').vendor,'PostgreSQL')
+assert.equal(advice('Apache Jserv').url,undefined)
+assert.equal(advice(undefined).imported,false)
+assert.equal(advice('OpenSSH','Conseil éditeur').action,'Conseil éditeur')
+assert.equal(advice('Microsoft Windows RPC').url,'https://msrc.microsoft.com/update-guide/')

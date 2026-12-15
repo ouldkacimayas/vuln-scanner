@@ -12,3 +12,10 @@ Tests facultatifs : python3 -m unittest et node test_history.js.
 
 ## Validation et qualité
 Voir le [protocole de revue documentaire](../docs/protocole-validation.md). Les annotations restent locales. Le CSV exporté contient des informations potentiellement sensibles.
+
+## Recommandations et clôture
+Dans **Constats → Gérer**, la fiche reprend le texte fourni par le rapport ou propose un plan général à confirmer. Six familles disposent de liens vers les portails éditeurs (Apache HTTP Server, PostgreSQL, MySQL, Microsoft, OpenSSH et Samba). Le lien dépend du nom du produit. Il ne garantit pas l’applicabilité d’un bulletin. Pour les anciens audits, réimporter le JSON complet afin de récupérer le produit.
+
+**Ajouter au plan d’action** conserve les notes existantes. Renseigner la référence retenue et, le cas échéant, la mesure temporaire. Pour passer à **Correction validée**, indiquer la référence d’une preuve contrôlée par le responsable. L’outil vérifie la présence de texte, pas le contenu du justificatif. Les actions sont partagées entre les audits pour une même clé. Ne pas saisir de secrets.
+
+Test des correspondances avec Node.js via `node test_remediation.js`.

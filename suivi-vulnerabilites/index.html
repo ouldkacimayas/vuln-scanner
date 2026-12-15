@@ -40,7 +40,10 @@ em{display:inline-block;font:600 12px system-ui;padding:5px 10px;border-radius:2
 <p id="rate"></p><progress id="bar" max="100"></progress>
 <div id="charts"></div><div id="timeline" class="panel"></div><div id="plan"><h2>Plan d’action</h2><nav><input id="query" placeholder="CVE, IP, responsable…" type=search><select id="status"></select><select id="priority"></select></nav><p id="count"></p>
 <div id="board"></div><div id="tablebox" style="overflow:auto"><table><thead><tr><th>CVE</th><th>Équipement</th><th>Priorité</th><th>Statut actuel</th><th>Responsable / action</th><th>Échéance</th><th></th></tr></thead><tbody id="list"></tbody></table></div></div>
-<dialog id="modal"><form id="form"><h2 id="title"></h2><p id="details"></p><label>Statut<select id="state"></select></label><label>Responsable<input id="owner"></label><label>Échéance<input type=date id="due"></label><label>Action ou justificatif<textarea id="note" rows=3></textarea></label><button class="primary">Enregistrer</button> <button type=button onclick="modal.close()">Annuler</button><p id="history"></p></form></dialog>
+<dialog id="modal"><form id="form"><h2 id="title"></h2><p id="details"></p><div id="advice" class="summary"></div><label>Statut<select id="state"></select></label><label>Responsable<input id="owner"></label><label>Échéance<input type=date id="due"></label><label>Action ou justificatif<textarea id="note" rows=3></textarea></label><label>Bulletin retenu ou référence éditeur<input id="bulletin" maxlength="800"></label>
+<label>Mesure temporaire<textarea id="temporary" rows="2"></textarea></label>
+<label>Preuve de correction (obligatoire pour valider)<input id="evidence" placeholder="Référence du ticket ou compte rendu" maxlength="800"></label>
+<button class="primary">Enregistrer</button> <button type=button onclick="modal.close()">Annuler</button><p id="history"></p></form></dialog>
 <div id="quality" class="panel" hidden></div>
 <dialog id="annotation"><form id="annotate"><h2 id="caseName"></h2>
 <label>Verdict<select id="verdict"><option>Confirmé</option><option>Faux positif</option><option>Indéterminé</option></select></label>
@@ -105,6 +108,7 @@ function graphs(keys,a){
 }
  /*HISTORY*/
  /*QUALITY*/
+/*ADVICE*/
 function datestr(d){return isNaN(Date.parse(d))?d:new Date(d).toLocaleString('fr-FR',{dateStyle:'medium',timeStyle:'short'})}
 function draw(){
  if(page===4)refreshQuality()
@@ -131,13 +135,18 @@ function draw(){
  tr.cells[2].replaceChildren(badge)
  if(late(fields(k)))tr.lastChild.className='late'
  const btn=document.createElement('button');btn.textContent='Gérer';tr.insertCell().append(btn)
- btn.onclick=()=>{if(el('exampleBtn').dataset.demo){alert('Quitte la démo pour modifier les actions.');return}current=k;const [cv,ep,rec]=a.rows[k].slice(5);el('details').textContent='CVSS '+(cv??'—')+'   ·   EPSS '+(typeof ep==='number'?(100*ep).toLocaleString('fr-FR',{maximumFractionDigits:3})+' %':'—')+'\n'+(rec||'Aucune recommandation fournie dans ce rapport.');el('title').textContent=id+' · '+ip+':'+p;el('state').selectedIndex=s;el('owner').value=o;el('due').value=d;el('note').value=n;el('history').textContent=(changes[k]||[]).map(([time,f])=>time+' UTC · '+states[f[0]]+' · '+f.slice(1).join(' ')).join('\n');el('modal').showModal()}
+ btn.onclick=()=>{if(el('exampleBtn').dataset.demo){alert('Quitte la démo pour modifier les actions.');return}current=k;showAdvice(a.rows[k],fields(k));const [cv,ep]=a.rows[k].slice(5);el('details').textContent='CVSS '+(cv??'—')+'   ·   EPSS '+(typeof ep==='number'?(100*ep).toLocaleString('fr-FR',{maximumFractionDigits:3})+' %':'—');el('title').textContent=id+' · '+ip+':'+p;el('state').selectedIndex=s;el('owner').value=o;el('due').value=d;el('note').value=n;el('history').textContent=(changes[k]||[]).map(([time,f])=>time+' UTC · '+states[f[0]]+' · '+f.slice(1).join(' ')).join('\n');el('modal').showModal()}
  const card=node(columns[s],'button',id+' · '+pr);node(card,'div',ip+':'+p);node(card,'div',[o,d].filter(Boolean).join(' · '));card.onclick=btn.onclick
  }
  el('count').textContent=body.rows.length+' lignes affichées sur '+keys.length+' · Indicateurs calculés sur tout l’audit'
 }
 for(const id of ['audit','base','status','priority','query'])el(id).oninput=draw
-el('form').onsubmit=async e=>{e.preventDefault();try{await post('/edit',{key:current,fields:[el('state').selectedIndex,...['owner','due','note'].map(id=>el(id).value)]});el('modal').close();await load(false)}catch(err){alert(err)}}
+el('form').onsubmit=async e=>{e.preventDefault()
+if(el('state').selectedIndex===4&&!el('evidence').value.trim()){
+ alert('Ajoute une référence de preuve avant de valider la correction.')
+ el('evidence').focus();return
+}
+try{await post('/edit',{key:current,fields:[el('state').selectedIndex,...['owner','due','note','bulletin','temporary','evidence'].map(id=>el(id).value)]});el('modal').close();await load(false)}catch(err){alert(err)}}
 el('openImport').onclick=()=>{
  const panel=el('imports')
  panel.hidden=!panel.hidden
