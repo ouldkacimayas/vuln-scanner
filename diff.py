@@ -60,14 +60,14 @@ def compare(old, new):
     new_cves, new_services = index_cves(new)
 
     new_keys = set(new_cves) - set(old_cves)
-    fixed_keys = set(old_cves) - set(new_cves)
+    not_observed_keys = set(old_cves) - set(new_cves)
     common_keys = set(old_cves) & set(new_cves)
 
     opened_keys = set(new_services) - set(old_services)
     closed_keys = set(old_services) - set(new_services)
 
     new_list = sort_cves(new_cves[k] for k in new_keys)
-    fixed_list = sort_cves(old_cves[k] for k in fixed_keys)
+    not_observed_list = sort_cves(old_cves[k] for k in not_observed_keys)
     opened_list = sort_services(new_services[k] for k in opened_keys)
     closed_list = sort_services(old_services[k] for k in closed_keys)
 
@@ -79,13 +79,13 @@ def compare(old, new):
         },
         "summary": {
             "new_cves": len(new_list),
-            "fixed_cves": len(fixed_list),
+            "not_observed_cves": len(not_observed_list),
             "unchanged_cves": len(common_keys),
             "opened_services": len(opened_list),
             "closed_services": len(closed_list),
         },
         "new_cves": new_list,
-        "fixed_cves": fixed_list,
+        "not_observed_cves": not_observed_list,
         "opened_services": opened_list,
         "closed_services": closed_list,
     }
@@ -103,10 +103,10 @@ def print_summary(diff):
     print(f"[*] Ancien scan : {diff['diff_info']['old_scan_date']}")
     print(f"[*] Nouveau scan : {diff['diff_info']['new_scan_date']}")
     print(f"[+] Nouvelles CVE : {s['new_cves']}")
-    print(f"[+] CVE corrigées : {s['fixed_cves']}")
+    print(f"[+] CVE non observées (correction à vérifier) : {s['not_observed_cves']}")
     print(f"[+] CVE inchangées : {s['unchanged_cves']}")
     print(f"[+] Services ouverts : {s['opened_services']}")
-    print(f"[+] Services fermés : {s['closed_services']}")
+    print(f"[+] Services non observés : {s['closed_services']}")
     for c in diff["new_cves"][:10]:
         flag = " [KEV]" if c["kev"] else ""
         print(f"    + {c['host']}:{c['port']} {c['id']} ({c['priority']}){flag}")

@@ -6,7 +6,7 @@
   },
   "summary": {
     "new_cves": 18,
-    "fixed_cves": 15,
+    "not_observed_cves": 15,
     "unchanged_cves": 271,
     "opened_services": 2,
     "closed_services": 8
@@ -193,7 +193,7 @@
       "kev": false
     }
   ],
-  "fixed_cves": [
+  "not_observed_cves": [
     {
       "host": "192.168.56.104",
       "port": 49157,
